@@ -1,0 +1,18 @@
+{
+    "include": [
+        "src",
+        "tests"
+    ],
+    "exclude": [
+        "venv",
+        "data",
+        "**/__pycache__"
+    ],
+    "pythonVersion": "3.11",
+    "pythonPlatform": "Windows",
+    "reportMissingImports": true,
+    "reportMissingTypeStubs": false,
+    "extraPaths": [
+        "./src"
+    ]
+}

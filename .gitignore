@@ -1,0 +1,43 @@
+# Environnement virtuel
+venv/
+env/
+.env
+*.pyc
+__pycache__/
+*.pyo
+*.pyd
+.Python
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Données locales
+data/
+*.db
+*.sqlite3
+
+# Logs
+*.log
+
+# Fichiers de build
+dist/
+build/
+*.egg-info/
+*.egg
+
+# Installateurs
+*.exe
+*.msi
+*.iss
+
+# Tests
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Fichiers système
+Thumbs.db
+.DS_Store
