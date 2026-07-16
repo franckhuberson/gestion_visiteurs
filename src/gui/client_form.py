@@ -4,14 +4,14 @@ SIGB-CI Gestion des Clients
 """
 import sys
 import os
+import tempfile
 from datetime import datetime
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
     QLabel, QLineEdit, QPushButton, QComboBox,
     QFrame, QMessageBox, QFileDialog, QScrollArea,
-    QCheckBox, QTextEdit, QGroupBox, QTabWidget,
-    QListWidget, QListWidgetItem
+    QCheckBox, QTextEdit, QGroupBox, QTabWidget
 )
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QPixmap
@@ -21,13 +21,13 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
 
 from src.database.connexion import db
 from src.security.auth import auth
-from src.security.encryption import encrypt_image
+from src.security.encryption import encrypt_image, decrypt_image
+from src.utils.notifications import send_client_welcome
 
 
 class ClientForm(QWidget):
     """Formulaire client en pleine page"""
     
-    # Signal pour revenir à la liste
     back_to_list = Signal()
     client_saved = Signal()
     
@@ -37,13 +37,9 @@ class ClientForm(QWidget):
         self.client_data = client_data
         self.is_edit_mode = client_data is not None
         
-        # Données des pièces
         self.recto_image_path = None
         self.verso_image_path = None
-        
-        # Services disponibles
-        self.services = ["Achat", "Location", "Estimation", "Visite", "Autre"]
-        self.selected_services = []
+        self.temp_files = []  # Pour nettoyer les fichiers temporaires
         
         self.setup_ui()
         self.apply_styles()
@@ -52,6 +48,7 @@ class ClientForm(QWidget):
             self.load_client_data()
     
     def apply_styles(self):
+        """Applique les styles CSS"""
         self.setStyleSheet("""
             QWidget#formContainer {
                 background: #F8FAFC;
@@ -71,9 +68,10 @@ class ClientForm(QWidget):
                 font-weight: 600;
                 color: #334155;
                 font-size: 13px;
+                background: transparent;
             }
             
-            QLineEdit, QTextEdit, QComboBox {
+            QLineEdit {
                 border: 2px solid #E2E8F0;
                 border-radius: 10px;
                 padding: 10px 14px;
@@ -82,7 +80,7 @@ class ClientForm(QWidget):
                 background: #FFFFFF;
                 color: #0F172A;
             }
-            QLineEdit:focus, QTextEdit:focus, QComboBox:focus {
+            QLineEdit:focus {
                 border-color: #4F46E5;
             }
             QLineEdit[error="true"] {
@@ -90,9 +88,25 @@ class ClientForm(QWidget):
                 background: #FEF2F2;
             }
             
+            QComboBox {
+                border: 2px solid #E2E8F0;
+                border-radius: 10px;
+                padding: 10px 14px;
+                font-size: 14px;
+                min-height: 38px;
+                background: #FFFFFF;
+                color: #0F172A;
+            }
+            QComboBox:hover {
+                border-color: #94A3B8;
+            }
+            QComboBox:focus {
+                border-color: #4F46E5;
+            }
             QComboBox::drop-down {
                 border: none;
                 width: 30px;
+                background: transparent;
             }
             QComboBox::down-arrow {
                 image: none;
@@ -110,6 +124,7 @@ class ClientForm(QWidget):
             QComboBox QAbstractItemView::item {
                 padding: 8px 12px;
                 border-radius: 6px;
+                color: #0F172A;
             }
             QComboBox QAbstractItemView::item:hover {
                 background: #F1F5F9;
@@ -117,26 +132,6 @@ class ClientForm(QWidget):
             QComboBox QAbstractItemView::item:selected {
                 background: #EEF2FF;
                 color: #4F46E5;
-            }
-            
-            QListWidget {
-                border: 2px solid #E2E8F0;
-                border-radius: 10px;
-                padding: 8px;
-                background: #FFFFFF;
-                min-height: 80px;
-                max-height: 120px;
-            }
-            QListWidget::item {
-                padding: 6px 10px;
-                border-radius: 6px;
-            }
-            QListWidget::item:selected {
-                background: #EEF2FF;
-                color: #4F46E5;
-            }
-            QListWidget::item:hover {
-                background: #F1F5F9;
             }
             
             QPushButton#saveBtn {
@@ -152,6 +147,7 @@ class ClientForm(QWidget):
             QPushButton#saveBtn:hover {
                 background: #4338CA;
             }
+            
             QPushButton#cancelBtn {
                 background: #F1F5F9;
                 color: #475569;
@@ -250,11 +246,6 @@ class ClientForm(QWidget):
                 border: none;
             }
             
-            QLabel#required {
-                color: #EF4444;
-                font-size: 12px;
-            }
-            
             QScrollArea {
                 border: none;
                 background: transparent;
@@ -304,7 +295,6 @@ class ClientForm(QWidget):
         header_layout.addLayout(header_left)
         header_layout.addStretch()
         
-        # Bouton retour
         btn_back = QPushButton("← Retour")
         btn_back.setStyleSheet("""
             QPushButton {
@@ -379,65 +369,38 @@ class ClientForm(QWidget):
         self.input_telephone.setPlaceholderText("07 77 88 99 00")
         grid.addWidget(self.input_telephone, 3, 1)
         
+        # Profession (NOUVEAU)
+        lbl_profession = QLabel("Profession")
+        lbl_profession.setObjectName("fieldLabel")
+        grid.addWidget(lbl_profession, 4, 0)
+        
+        self.input_profession = QLineEdit()
+        self.input_profession.setPlaceholderText("Ingénieur, Commerçant, Enseignant...")
+        grid.addWidget(self.input_profession, 4, 1)
+        
         # Type de pièce
         lbl_type_piece = QLabel("Type de pièce *")
         lbl_type_piece.setObjectName("fieldLabel")
-        grid.addWidget(lbl_type_piece, 4, 0)
+        grid.addWidget(lbl_type_piece, 5, 0)
         
         self.combo_type_piece = QComboBox()
         self.combo_type_piece.addItems(["CNI", "Passeport", "Permis", "Autre"])
         self.combo_type_piece.currentTextChanged.connect(self.on_type_piece_changed)
-        grid.addWidget(self.combo_type_piece, 4, 1)
+        grid.addWidget(self.combo_type_piece, 5, 1)
         
         # Numéro de pièce
         lbl_numero_piece = QLabel("Numéro de pièce *")
         lbl_numero_piece.setObjectName("fieldLabel")
-        grid.addWidget(lbl_numero_piece, 5, 0)
+        grid.addWidget(lbl_numero_piece, 6, 0)
         
         self.input_numero_piece = QLineEdit()
         self.input_numero_piece.setPlaceholderText("123456789")
-        grid.addWidget(self.input_numero_piece, 5, 1)
-        
-        # === SERVICE DEMANDÉ ===
-        lbl_service = QLabel("Service demandé *")
-        lbl_service.setObjectName("fieldLabel")
-        grid.addWidget(lbl_service, 6, 0)
-        
-        service_layout = QVBoxLayout()
-        service_layout.setSpacing(6)
-        
-        # Liste des services
-        self.list_services = QListWidget()
-        self.list_services.setSelectionMode(QListWidget.SelectionMode.MultiSelection)
-        
-        for service in self.services:
-            item = QListWidgetItem(service)
-            self.list_services.addItem(item)
-        
-        service_layout.addWidget(self.list_services)
-        
-        # Info sélection
-        lbl_service_info = QLabel("Sélectionnez un ou plusieurs services (Ctrl+clic)")
-        lbl_service_info.setStyleSheet("color: #94A3B8; font-size: 11px;")
-        service_layout.addWidget(lbl_service_info)
-        
-        grid.addLayout(service_layout, 6, 1)
-        
-        # Notes
-        lbl_notes = QLabel("Notes")
-        lbl_notes.setObjectName("fieldLabel")
-        grid.addWidget(lbl_notes, 7, 0)
-        
-        self.input_notes = QTextEdit()
-        self.input_notes.setPlaceholderText("Informations complémentaires...")
-        self.input_notes.setMaximumHeight(70)
-        grid.addWidget(self.input_notes, 7, 1)
+        grid.addWidget(self.input_numero_piece, 6, 1)
         
         scroll_layout.addLayout(grid)
         
         # === SECTION SCAN PIÈCE ===
         scan_group = QGroupBox("📎 Pièce d'identité")
-        
         scan_group_layout = QVBoxLayout(scan_group)
         scan_group_layout.setSpacing(8)
         scan_group_layout.setContentsMargins(16, 12, 16, 12)
@@ -445,8 +408,8 @@ class ClientForm(QWidget):
         # Checkbox verso
         verso_layout = QHBoxLayout()
         self.check_verso = QCheckBox("Cette pièce possède un verso (CNI, Passeport)")
+        self.check_verso.setChecked(True)
         self.check_verso.stateChanged.connect(self.on_verso_toggle)
-        self.check_verso.setEnabled(False)
         verso_layout.addWidget(self.check_verso)
         verso_layout.addStretch()
         scan_group_layout.addLayout(verso_layout)
@@ -491,11 +454,10 @@ class ClientForm(QWidget):
         verso_layout_tab.addWidget(self.verso_preview)
         
         self.tab_widget.addTab(verso_widget_tab, "📄 Verso")
-        self.tab_widget.setTabEnabled(1, False)
+        self.tab_widget.setTabEnabled(1, True)
         
         scan_group_layout.addWidget(self.tab_widget)
         
-        # Info
         scan_info = QLabel("💡 Formats: PNG, JPG, PDF (max 5MB) - Verso optionnel")
         scan_info.setStyleSheet("color: #94A3B8; font-size: 11px;")
         scan_group_layout.addWidget(scan_info)
@@ -523,18 +485,19 @@ class ClientForm(QWidget):
         scroll.setWidget(scroll_widget)
         main_layout.addWidget(scroll, 1)
     
-    def on_type_piece_changed(self, type_piece: str):
+    def on_type_piece_changed(self, type_piece):
         """Gère le changement de type de pièce"""
         has_verso = type_piece in ["CNI", "Passeport"]
+        
         self.check_verso.setChecked(has_verso)
         self.check_verso.setEnabled(has_verso)
         
+        self.tab_widget.setTabEnabled(1, has_verso)
+        
         if not has_verso:
-            self.tab_widget.setTabEnabled(1, False)
             self.verso_image_path = None
             self.clear_preview("verso")
-        else:
-            self.tab_widget.setTabEnabled(1, True)
+            self.btn_scan_verso.setText("📷  Importer le verso")
     
     def on_verso_toggle(self, state):
         """Gère l'activation/désactivation du verso"""
@@ -544,12 +507,13 @@ class ClientForm(QWidget):
         if not is_checked:
             self.verso_image_path = None
             self.clear_preview("verso")
+            self.btn_scan_verso.setText("📷  Importer le verso")
     
-    def scan_identity(self, side: str):
+    def scan_identity(self, side):
         """Ouvre le dialogue de sélection de fichier"""
         file_path, _ = QFileDialog.getOpenFileName(
             self,
-            f"Sélectionner la pièce d'identité - {side}",
+            f"Sélectionner la pièce - {side}",
             "",
             "Images (*.png *.jpg *.jpeg *.bmp);;PDF (*.pdf)"
         )
@@ -568,7 +532,7 @@ class ClientForm(QWidget):
         
         self.display_image_preview(file_path, preview_widget)
     
-    def display_image_preview(self, file_path: str, preview_widget: QFrame):
+    def display_image_preview(self, file_path, preview_widget):
         """Affiche l'aperçu de l'image"""
         pixmap = QPixmap(file_path)
         if pixmap.isNull():
@@ -605,39 +569,72 @@ class ClientForm(QWidget):
                     item.widget().deleteLater()
     
     def load_client_data(self):
-        """Charge les données du client"""
+        """Charge les données du client pour modification"""
         if not self.client_data:
             return
         
+        # === CHARGER LES CHAMPS TEXTE ===
         self.input_nom.setText(self.client_data.get('nom', ''))
         self.input_prenom.setText(self.client_data.get('prenom', ''))
         self.input_email.setText(self.client_data.get('email', ''))
         self.input_telephone.setText(self.client_data.get('telephone', ''))
+        self.input_profession.setText(self.client_data.get('profession', ''))
         
+        # Type de pièce
         type_piece = self.client_data.get('type_piece', 'CNI')
         index = self.combo_type_piece.findText(type_piece)
         if index >= 0:
             self.combo_type_piece.setCurrentIndex(index)
         
+        # === NUMÉRO DE PIÈCE ===
         self.input_numero_piece.setText(self.client_data.get('numero_piece', ''))
-        self.input_notes.setText(self.client_data.get('notes', ''))
         
-        # Charger les services si présents
-        services = self.client_data.get('services', [])
-        if services:
-            for i in range(self.list_services.count()):
-                item = self.list_services.item(i)
-                if item.text() in services:
-                    item.setSelected(True)
+        # === CHARGER LES IMAGES (RECTO ET VERSO) ===
+        try:
+            # Charger le recto
+            recto_chiffre = self.client_data.get('piece_identite_chiffree')
+            if recto_chiffre:
+                try:
+                    image_data = decrypt_image(recto_chiffre)
+                    temp_file = tempfile.NamedTemporaryFile(delete=False, suffix='.png')
+                    temp_file.write(image_data)
+                    temp_file.close()
+                    self.temp_files.append(temp_file.name)
+                    self.recto_image_path = temp_file.name
+                    self.display_image_preview(temp_file.name, self.recto_preview)
+                    self.btn_scan_recto.setText("🔄  Changer le recto")
+                except Exception as e:
+                    print(f"Erreur chargement recto: {e}")
+            
+            # Charger le verso
+            verso_chiffre = self.client_data.get('piece_verso_chiffree')
+            if verso_chiffre:
+                try:
+                    image_data = decrypt_image(verso_chiffre)
+                    temp_file = tempfile.NamedTemporaryFile(delete=False, suffix='.png')
+                    temp_file.write(image_data)
+                    temp_file.close()
+                    self.temp_files.append(temp_file.name)
+                    self.verso_image_path = temp_file.name
+                    # Activer l'onglet verso
+                    self.tab_widget.setTabEnabled(1, True)
+                    self.check_verso.setChecked(True)
+                    self.display_image_preview(temp_file.name, self.verso_preview)
+                    self.btn_scan_verso.setText("🔄  Changer le verso")
+                except Exception as e:
+                    print(f"Erreur chargement verso: {e}")
+                    
+        except Exception as e:
+            print(f"Erreur chargement images: {e}")
     
-    def get_selected_services(self):
-        """Récupère les services sélectionnés"""
-        selected = []
-        for i in range(self.list_services.count()):
-            item = self.list_services.item(i)
-            if item.isSelected():
-                selected.append(item.text())
-        return selected
+    def __del__(self):
+        """Nettoyer les fichiers temporaires"""
+        for file_path in self.temp_files:
+            try:
+                if os.path.exists(file_path):
+                    os.remove(file_path)
+            except:
+                pass
     
     def save_client(self):
         """Enregistre le client"""
@@ -645,10 +642,9 @@ class ClientForm(QWidget):
         prenom = self.input_prenom.text().strip()
         email = self.input_email.text().strip()
         telephone = self.input_telephone.text().strip()
+        profession = self.input_profession.text().strip()
         type_piece = self.combo_type_piece.currentText()
         numero_piece = self.input_numero_piece.text().strip()
-        notes = self.input_notes.toPlainText().strip()
-        services = self.get_selected_services()
         
         # Validation
         errors = []
@@ -671,8 +667,6 @@ class ClientForm(QWidget):
             errors.append("Numéro de pièce")
             self.input_numero_piece.setProperty("error", True)
             self.style().polish(self.input_numero_piece)
-        if not services:
-            errors.append("Service demandé")
         
         if errors:
             QMessageBox.warning(
@@ -695,7 +689,7 @@ class ClientForm(QWidget):
                 self.style().polish(self.input_email)
                 return
         
-        # Traiter les images (verso optionnel)
+        # Traiter les images
         recto_chiffre = None
         verso_chiffre = None
         
@@ -707,7 +701,6 @@ class ClientForm(QWidget):
                 QMessageBox.warning(self, "Erreur", f"Erreur image recto: {str(e)}", QMessageBox.StandardButton.Ok)
                 return
         
-        # Verso seulement si coché et image fournie
         if self.check_verso.isChecked() and self.verso_image_path:
             try:
                 with open(self.verso_image_path, 'rb') as f:
@@ -721,28 +714,43 @@ class ClientForm(QWidget):
                 db.execute_query("""
                     UPDATE visiteurs SET
                         nom = %s, prenom = %s, email = %s, telephone = %s,
+                        profession = %s,
                         type_piece = %s, numero_piece = %s,
                         piece_identite_chiffree = COALESCE(%s, piece_identite_chiffree),
-                        piece_verso_chiffree = COALESCE(%s, piece_verso_chiffree),
-                        services = %s,
-                        notes = %s
+                        piece_verso_chiffree = COALESCE(%s, piece_verso_chiffree)
                     WHERE id = %s
-                """, (nom, prenom, email, telephone, type_piece, numero_piece,
-                      recto_chiffre, verso_chiffre, ','.join(services), notes, self.client_data['id']))
+                """, (nom, prenom, email, telephone, profession, type_piece, numero_piece,
+                      recto_chiffre, verso_chiffre, self.client_data['id']))
                 
                 QMessageBox.information(self, "✅ Succès", "Client modifié avec succès !", QMessageBox.StandardButton.Ok)
             else:
-                db.insert_and_get_id("""
+                client_id = db.insert_and_get_id("""
                     INSERT INTO visiteurs (
-                        nom, prenom, email, telephone, type_piece, numero_piece,
-                        piece_identite_chiffree, piece_verso_chiffree, services, notes,
+                        nom, prenom, email, telephone, profession,
+                        type_piece, numero_piece,
+                        piece_identite_chiffree, piece_verso_chiffree,
                         secretaire_id, date_arrivee
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     RETURNING id
-                """, (nom, prenom, email, telephone, type_piece, numero_piece,
-                      recto_chiffre, verso_chiffre, ','.join(services), notes, auth.current_user.id, datetime.now()))
+                """, (nom, prenom, email, telephone, profession, type_piece, numero_piece,
+                      recto_chiffre, verso_chiffre, auth.current_user.id, datetime.now()))
                 
                 QMessageBox.information(self, "✅ Succès", f"Client {prenom} {nom} enregistré !", QMessageBox.StandardButton.Ok)
+                
+                # ====== NOTIFICATION DE BIENVENUE AUTOMATIQUE ======
+                if client_id and not self.is_edit_mode:
+                    try:
+                        client_data = {
+                            'id': client_id,
+                            'nom': nom,
+                            'prenom': prenom,
+                            'email': email,
+                            'telephone': telephone,
+                            'profession': profession
+                        }
+                        send_client_welcome(client_data)
+                    except Exception as e:
+                        print(f"Erreur envoi notification bienvenue: {e}")
             
             self.client_saved.emit()
             self.back_to_list.emit()

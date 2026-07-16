@@ -5,7 +5,7 @@ import psycopg2
 from psycopg2 import sql, extensions
 from psycopg2.extras import DictCursor
 from contextlib import contextmanager
-from typing import Dict, Any, Optional, Generator
+from typing import Dict, Any, Optional, Generator, Tuple
 import logging
 from pathlib import Path
 from dotenv import load_dotenv
@@ -38,6 +38,10 @@ class DatabaseConnection:
             'password': os.getenv('DB_PASSWORD', '')
         }
         
+        # Valider la configuration
+        if not self.db_config['password']:
+            logger.warning("⚠️ Mot de passe PostgreSQL non défini dans .env")
+    
     def get_connection(self) -> extensions.connection:
         """
         Obtient une connexion à la base de données
@@ -53,10 +57,10 @@ class DatabaseConnection:
                     client_encoding='UTF8'
                 )
                 self._connection.set_session(autocommit=False)
-                logger.info("Connexion à PostgreSQL établie avec succès")
+                logger.info("✅ Connexion à PostgreSQL établie avec succès")
             except psycopg2.Error as e:
-                logger.error(f"Erreur de connexion à PostgreSQL : {e}")
-                raise ConnectionError(f"Impossible de se connecter à la base de données : {e}")
+                logger.error(f"❌ Erreur de connexion à PostgreSQL: {e}")
+                raise ConnectionError(f"Impossible de se connecter à la base de données: {e}")
         return self._connection
     
     def close(self):
@@ -64,7 +68,7 @@ class DatabaseConnection:
         if self._connection and not self._connection.closed:
             self._connection.close()
             self._connection = None
-            logger.info("Connexion PostgreSQL fermée")
+            logger.info("🔒 Connexion PostgreSQL fermée")
     
     @contextmanager
     def get_cursor(self, commit: bool = True) -> Generator:
@@ -85,12 +89,12 @@ class DatabaseConnection:
                 conn.commit()
         except Exception as e:
             conn.rollback()
-            logger.error(f"Erreur lors de l'exécution de la requête : {e}")
+            logger.error(f"Erreur lors de l'exécution de la requête: {e}")
             raise
         finally:
             cursor.close()
     
-    def execute_query(self, query: str, params: tuple = None, commit: bool = True) -> Any: # type: ignore
+    def execute_query(self, query: str, params: Optional[Tuple] = None, commit: bool = True) -> Optional[Any]:
         """
         Exécute une requête SQL
         
@@ -108,7 +112,7 @@ class DatabaseConnection:
                 return cursor.fetchall()
             return None
     
-    def execute_one(self, query: str, params: tuple = None) -> Optional[Dict[str, Any]]: # type: ignore
+    def execute_one(self, query: str, params: Optional[Tuple] = None) -> Optional[Dict[str, Any]]:
         """
         Exécute une requête SQL et retourne un seul résultat
         
@@ -126,7 +130,7 @@ class DatabaseConnection:
                 return dict(row) if row else None
             return None
     
-    def insert_and_get_id(self, query: str, params: tuple = None) -> int: # type: ignore
+    def insert_and_get_id(self, query: str, params: Optional[Tuple] = None) -> int:
         """
         Exécute une requête INSERT et retourne l'ID généré
         
@@ -155,16 +159,16 @@ class DatabaseConnection:
                 cursor.execute("SELECT 1")
                 return True
         except Exception as e:
-            logger.error(f"Test de connexion échoué : {e}")
+            logger.error(f"Test de connexion échoué: {e}")
             return False
 
 
-# Instance globale pour faciliter l'utilisation
+# Instance globale
 db = DatabaseConnection()
 
 
-# Fonction utilitaire pour exécuter des requêtes rapidement
-def query(sql_query: str, params: tuple = None, commit: bool = True) -> Any: # type: ignore
+# Fonctions utilitaires
+def query(sql_query: str, params: Optional[Tuple] = None, commit: bool = True) -> Optional[Any]:
     """
     Fonction utilitaire pour exécuter une requête
     
@@ -179,7 +183,7 @@ def query(sql_query: str, params: tuple = None, commit: bool = True) -> Any: # t
     return db.execute_query(sql_query, params, commit)
 
 
-def get_one(sql_query: str, params: tuple = None) -> Optional[Dict[str, Any]]: # type: ignore
+def get_one(sql_query: str, params: Optional[Tuple] = None) -> Optional[Dict[str, Any]]:
     """
     Fonction utilitaire pour récupérer un seul résultat
     

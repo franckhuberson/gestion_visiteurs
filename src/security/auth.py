@@ -1,18 +1,20 @@
 """
 Module d'authentification - Gestion des utilisateurs et des sessions
+Version simplifiée pour Secrétaire
 """
 from datetime import datetime, timedelta
 from typing import Optional, Dict, Any
 import logging
-import pyotp
+import secrets
+import string
 
-# Imports relatifs (point pour le dossier courant)
 from .hashing import hash_password, verify_password
 from ..database.connexion import db
 from ..utils.logger import AuditLogger
-from ..utils.config import AppConfig
+from ..utils.config import ConfigManager as AppConfig
 
 logger = logging.getLogger(__name__)
+
 
 class User:
     """Représente un utilisateur connecté"""
@@ -49,8 +51,9 @@ class User:
             'doit_changer_mdp': self.doit_changer_mdp
         }
 
+
 class AuthManager:
-    """Gestionnaire d'authentification"""
+    """Gestionnaire d'authentification - Singleton"""
     
     _instance = None
     
@@ -65,14 +68,13 @@ class AuthManager:
         """Retourne l'utilisateur actuellement connecté"""
         return self._current_user
     
-    def login(self, email: str, password: str, totp_code: str = None) -> Dict[str, Any]: # type: ignore
+    def login(self, email: str, password: str) -> Dict[str, Any]:
         """
-        Authentifie un utilisateur
+        Authentifie un utilisateur avec email + mot de passe
         
         Args:
             email: Email de l'utilisateur
             password: Mot de passe
-            totp_code: Code 2FA (si activé)
             
         Returns:
             Dict: Résultat de l'authentification
@@ -89,30 +91,16 @@ class AuthManager:
             
             # Vérifier si le compte est actif
             if not user_data['actif']:
-                return {'success': False, 'message': 'Compte désactivé. Contactez le Directeur'}
+                return {'success': False, 'message': 'Compte désactivé. Contactez le responsable'}
             
             # Vérifier le mot de passe
             if not verify_password(password, user_data['mot_de_passe_hash']):
                 return {'success': False, 'message': 'Email ou mot de passe incorrect'}
             
-            # Vérifier 2FA
-            if user_data['deux_fa_active']:
-                if not totp_code:
-                    return {
-                        'success': False, 
-                        'message': 'Code 2FA requis',
-                        'requires_2fa': True
-                    }
-                
-                # Vérifier le code TOTP
-                totp = pyotp.TOTP(user_data['deux_fa_secret'])
-                if not totp.verify(totp_code):
-                    return {'success': False, 'message': 'Code 2FA invalide'}
-            
             # Créer l'objet utilisateur
             user = User(user_data)
             user.is_authenticated = True
-            user.login_time = datetime.now() # type: ignore
+            user.login_time = datetime.now()
             
             # Mettre à jour la date de dernière connexion
             db.execute_query(
@@ -126,7 +114,7 @@ class AuthManager:
             AuditLogger.log_action(
                 user.id,
                 'CONNEXION',
-                f"Connexion réussie depuis IP: locale",
+                f"Connexion réussie",
                 '127.0.0.1'
             )
             
@@ -195,10 +183,6 @@ class AuthManager:
             Optional[str]: Nouveau mot de passe généré
         """
         try:
-            import secrets
-            import string
-            
-            # Générer un mot de passe aléatoire
             alphabet = string.ascii_letters + string.digits + "!@#$%^&*"
             new_password = ''.join(secrets.choice(alphabet) for _ in range(12))
             
@@ -220,123 +204,30 @@ class AuthManager:
             logger.error(f"Erreur lors de la réinitialisation du mot de passe: {e}")
             return None
     
-    def setup_2fa(self, user_id: int) -> Dict[str, Any]:
+    def get_user(self, user_id: int) -> Optional[Dict[str, Any]]:
         """
-        Active la double authentification pour un utilisateur
+        Récupère les informations d'un utilisateur
         
         Args:
             user_id: ID de l'utilisateur
             
         Returns:
-            Dict: Informations pour configurer 2FA
+            Optional[Dict]: Informations de l'utilisateur
         """
         try:
-            # Générer un secret
-            secret = pyotp.random_base32()
-            
-            # Récupérer l'email de l'utilisateur
-            user_data = db.execute_one(
-                "SELECT email, nom FROM utilisateurs WHERE id = %s",
+            return db.execute_one(
+                "SELECT id, nom, email, role, actif FROM utilisateurs WHERE id = %s",
                 (user_id,)
             )
-            
-            if not user_data:
-                return {'success': False, 'message': 'Utilisateur non trouvé'}
-            
-            # Créer l'URI pour l'application d'authentification
-            totp = pyotp.TOTP(secret)
-            uri = totp.provisioning_uri(
-                name=user_data['email'],
-                issuer_name="SIGB-CI"
-            )
-            
-            # Activer 2FA dans la base de données
-            db.execute_query(
-                "UPDATE utilisateurs SET deux_fa_active = TRUE, deux_fa_secret = %s WHERE id = %s",
-                (secret, user_id)
-            )
-            
-            AuditLogger.log_action(
-                user_id,
-                'ACTIVATION_2FA',
-                'Double authentification activée',
-                '127.0.0.1'
-            )
-            
-            return {
-                'success': True,
-                'secret': secret,
-                'uri': uri,
-                'message': '2FA activée avec succès. Scannez le QR code.'
-            }
-            
         except Exception as e:
-            logger.error(f"Erreur lors de l'activation 2FA: {e}")
-            return {'success': False, 'message': f'Erreur: {str(e)}'}
-    
-    def disable_2fa(self, user_id: int) -> bool:
-        """
-        Désactive la double authentification
-        
-        Args:
-            user_id: ID de l'utilisateur
-            
-        Returns:
-            bool: True si la désactivation a réussi
-        """
-        try:
-            db.execute_query(
-                "UPDATE utilisateurs SET deux_fa_active = FALSE, deux_fa_secret = NULL WHERE id = %s",
-                (user_id,)
-            )
-            
-            AuditLogger.log_action(
-                user_id,
-                'DESACTIVATION_2FA',
-                'Double authentification désactivée',
-                '127.0.0.1'
-            )
-            
-            return True
-        except Exception as e:
-            logger.error(f"Erreur lors de la désactivation 2FA: {e}")
-            return False
-    
-    def verify_totp(self, user_id: int, code: str) -> bool:
-        """
-        Vérifie un code TOTP
-        
-        Args:
-            user_id: ID de l'utilisateur
-            code: Code à 6 chiffres
-            
-        Returns:
-            bool: True si le code est valide
-        """
-        try:
-            user_data = db.execute_one(
-                "SELECT deux_fa_secret FROM utilisateurs WHERE id = %s",
-                (user_id,)
-            )
-            
-            if not user_data or not user_data['deux_fa_secret']:
-                return False
-            
-            totp = pyotp.TOTP(user_data['deux_fa_secret'])
-            return totp.verify(code)
-            
-        except Exception as e:
-            logger.error(f"Erreur lors de la vérification TOTP: {e}")
-            return False
+            logger.error(f"Erreur lors de la récupération de l'utilisateur: {e}")
+            return None
     
     def is_session_valid(self) -> bool:
         """Vérifie si la session est toujours valide"""
         if not self._current_user:
             return False
         
-        from utils.config import AppConfig # type: ignore
-        
-        # Vérifier le timeout
         if self._current_user.login_time:
             timeout = AppConfig.SESSION_TIMEOUT_MINUTES
             if datetime.now() - self._current_user.login_time > timedelta(minutes=timeout):
@@ -348,7 +239,7 @@ class AuthManager:
     def refresh_session(self):
         """Rafraîchit la session"""
         if self._current_user:
-            self._current_user.login_time = datetime.now() # type: ignore
+            self._current_user.login_time = datetime.now()
 
 
 # Instance globale

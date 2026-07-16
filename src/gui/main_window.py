@@ -10,21 +10,25 @@ from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel, QPushButton, QFrame, QStackedWidget,
     QTableWidget, QTableWidgetItem, QHeaderView,
-    QMessageBox, QScrollArea, QGridLayout
+    QMessageBox, QScrollArea, QGridLayout, QDialog,
+    QComboBox, QTextEdit, QFileDialog
 )
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor
 
-# Ajouter le chemin src
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
 
 from src.security.auth import auth
 from src.database.connexion import db
 from src.gui.client_form import ClientForm
+from src.gui.demande_form import DemandeForm
+from src.gui.stats_page import StatsPage
+from src.gui.backups_page import BackupsPage
+from src.gui.settings_page import SettingsPage
 
 
 class MainWindow(QMainWindow):
-    """Fenêtre principale avec gestion des clients"""
+    """Fenêtre principale - Gestion des Clients"""
     
     def __init__(self):
         super().__init__()
@@ -33,9 +37,14 @@ class MainWindow(QMainWindow):
         self.resize(1200, 750)
         
         self.current_user = auth.current_user
+        
         self.client_form = None
         self.client_stack = None
         self.client_form_container = None
+        
+        self.demande_form = None
+        self.demande_stack = None
+        self.demande_form_container = None
         
         self.setup_ui()
         self.center_window()
@@ -72,11 +81,11 @@ class MainWindow(QMainWindow):
                 color: #94A3B8;
                 border: none;
                 border-radius: 10px;
-                padding: 10px 14px;
+                padding: 6px 14px;
                 text-align: left;
                 font-size: 13px;
                 font-weight: 500;
-                min-height: 38px;
+                min-height: 30px;
             }
             QPushButton#navBtn:hover {
                 background: rgba(255,255,255,0.06);
@@ -93,12 +102,12 @@ class MainWindow(QMainWindow):
                 color: #94A3B8;
                 border: none;
                 border-radius: 10px;
-                padding: 10px 14px;
+                padding: 6px 14px;
                 text-align: left;
                 font-size: 13px;
                 font-weight: 500;
-                min-height: 38px;
-                margin-top: 10px;
+                min-height: 30px;
+                margin-top: 8px;
             }
             QPushButton#navBtnLogout:hover {
                 background: rgba(239, 68, 68, 0.1);
@@ -224,6 +233,18 @@ class MainWindow(QMainWindow):
                 background: #F8FAFC;
                 border-radius: 12px;
             }
+            
+            QPushButton#exportBtn {
+                background: #10B981;
+                color: white;
+                border: none;
+                border-radius: 10px;
+                padding: 8px 16px;
+                font-weight: 600;
+                font-size: 12px;
+                min-height: 32px;
+            }
+            QPushButton#exportBtn:hover { background: #059669; }
         """)
     
     def setup_ui(self):
@@ -233,13 +254,12 @@ class MainWindow(QMainWindow):
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
         
-        # === SIDEBAR ===
         sidebar = QFrame()
         sidebar.setObjectName("sidebar")
         sidebar.setFixedWidth(210)
         
         sidebar_layout = QVBoxLayout(sidebar)
-        sidebar_layout.setContentsMargins(10, 16, 10, 16)
+        sidebar_layout.setContentsMargins(10, 12, 10, 12)
         sidebar_layout.setSpacing(2)
         
         title = QLabel("🏢 SIGB-CI")
@@ -250,20 +270,16 @@ class MainWindow(QMainWindow):
         sep.setFixedHeight(1)
         sep.setStyleSheet("background: rgba(255,255,255,0.06);")
         sidebar_layout.addWidget(sep)
-        sidebar_layout.addSpacing(8)
+        sidebar_layout.addSpacing(6)
         
-        # Navigation
         nav_items = [
             ("📊", "Tableau de bord", "dashboard"),
             ("👥", "Clients", "clients"),
             ("📋", "Demandes", "demandes"),
-            ("💬", "Messages", "messages"),
             ("📈", "Statistiques", "stats"),
+            ("💾", "Sauvegardes", "backups"),
             ("⚙️", "Paramètres", "settings")
         ]
-        
-        if self.current_user and self.current_user.is_directeur():
-            nav_items.insert(5, ("👤", "Utilisateurs", "users"))
         
         self.nav_buttons = []
         for icon, label, page_id in nav_items:
@@ -279,9 +295,8 @@ class MainWindow(QMainWindow):
         
         sidebar_layout.addStretch()
         
-        # Profil
         user_frame = QFrame()
-        user_frame.setStyleSheet("background: rgba(255,255,255,0.03); border-radius: 10px; padding: 6px;")
+        user_frame.setStyleSheet("background: rgba(255,255,255,0.03); border-radius: 10px; padding: 4px;")
         user_layout = QVBoxLayout(user_frame)
         user_layout.setSpacing(2)
         
@@ -289,27 +304,25 @@ class MainWindow(QMainWindow):
         user_name.setObjectName("userName")
         user_layout.addWidget(user_name)
         
-        role_text = "Directeur" if self.current_user and self.current_user.is_directeur() else "Agent" if self.current_user and self.current_user.is_agent() else "Secrétaire"
+        role_text = "Secrétaire"
         user_role = QLabel(role_text)
         user_role.setObjectName("userRole")
         user_layout.addWidget(user_role)
         
         sidebar_layout.addWidget(user_frame)
-        sidebar_layout.addSpacing(6)
+        sidebar_layout.addSpacing(4)
         
         logout_btn = QPushButton("🚪  Déconnexion")
         logout_btn.setObjectName("navBtnLogout")
         logout_btn.clicked.connect(self.logout)
         sidebar_layout.addWidget(logout_btn)
         
-        # === CONTENU ===
         content_area = QFrame()
         content_area.setObjectName("contentArea")
         content_layout = QVBoxLayout(content_area)
         content_layout.setContentsMargins(16, 16, 16, 16)
         content_layout.setSpacing(0)
         
-        # Header
         header = QFrame()
         header.setObjectName("header")
         header_layout = QHBoxLayout(header)
@@ -335,52 +348,37 @@ class MainWindow(QMainWindow):
         
         content_layout.addWidget(header)
         
-        # Stack pour les pages
         self.stacked = QStackedWidget()
         content_layout.addWidget(self.stacked)
         
-        # Créer les pages
         self.pages = {}
         
-        # Page Dashboard
         dashboard_page = self.create_dashboard_page()
         self.stacked.addWidget(dashboard_page)
         self.pages["dashboard"] = dashboard_page
         
-        # Page Clients (avec formulaire intégré)
         clients_page = self.create_clients_page()
         self.stacked.addWidget(clients_page)
         self.pages["clients"] = clients_page
         
-        # Page Demandes
         demandes_page = self.create_demandes_page()
         self.stacked.addWidget(demandes_page)
         self.pages["demandes"] = demandes_page
         
-        # Page Messages
-        messages_page = self.create_messages_page()
-        self.stacked.addWidget(messages_page)
-        self.pages["messages"] = messages_page
-        
-        # Page Stats
         stats_page = self.create_stats_page()
         self.stacked.addWidget(stats_page)
         self.pages["stats"] = stats_page
         
-        # Page Utilisateurs (Directeur)
-        if self.current_user and self.current_user.is_directeur():
-            users_page = self.create_users_page()
-            self.stacked.addWidget(users_page)
-            self.pages["users"] = users_page
+        backups_page = self.create_backups_page()
+        self.stacked.addWidget(backups_page)
+        self.pages["backups"] = backups_page
         
-        # Page Paramètres
         settings_page = self.create_settings_page()
         self.stacked.addWidget(settings_page)
         self.pages["settings"] = settings_page
         
         self.stacked.setCurrentWidget(self.pages["dashboard"])
         
-        # Assemblage
         main_layout.addWidget(sidebar)
         main_layout.addWidget(content_area, 1)
     
@@ -392,9 +390,8 @@ class MainWindow(QMainWindow):
                 "dashboard": ("Tableau de bord", "Vue d'ensemble"),
                 "clients": ("Clients", "Gestion des clients"),
                 "demandes": ("Demandes", "Suivi des demandes"),
-                "messages": ("Messages", "Communications"),
                 "stats": ("Statistiques", "Analyse"),
-                "users": ("Utilisateurs", "Gestion des comptes"),
+                "backups": ("Sauvegardes", "Gestion des sauvegardes"),
                 "settings": ("Paramètres", "Configuration")
             }
             
@@ -411,8 +408,8 @@ class MainWindow(QMainWindow):
                 self.load_dashboard()
             elif page_id == "clients":
                 self.load_clients()
-    
-    # === PAGES ===
+            elif page_id == "demandes":
+                self.load_demandes()
     
     def create_dashboard_page(self):
         page = QWidget()
@@ -426,7 +423,6 @@ class MainWindow(QMainWindow):
         scroll_layout = QVBoxLayout(scroll_content)
         scroll_layout.setSpacing(16)
         
-        # Stats
         stats_grid = QGridLayout()
         stats_grid.setSpacing(12)
         
@@ -469,7 +465,6 @@ class MainWindow(QMainWindow):
         
         scroll_layout.addLayout(stats_grid)
         
-        # Tableau
         table_label = QLabel("📋 Dernières demandes")
         table_label.setStyleSheet("font-size: 15px; font-weight: 600; color: #0F172A;")
         scroll_layout.addWidget(table_label)
@@ -489,22 +484,18 @@ class MainWindow(QMainWindow):
         return page
     
     def create_clients_page(self):
-        """Crée la page clients avec liste et formulaire intégré"""
         page = QWidget()
         layout = QVBoxLayout(page)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         
-        # Stack pour basculer liste <-> formulaire
         self.client_stack = QStackedWidget()
         
-        # === LISTE DES CLIENTS ===
         list_widget = QWidget()
         list_layout = QVBoxLayout(list_widget)
         list_layout.setContentsMargins(0, 16, 0, 16)
         list_layout.setSpacing(12)
         
-        # Actions
         actions = QHBoxLayout()
         actions.setSpacing(10)
         
@@ -522,7 +513,6 @@ class MainWindow(QMainWindow):
         
         list_layout.addLayout(actions)
         
-        # Tableau
         self.clients_table = QTableWidget()
         self.clients_table.setColumnCount(6)
         self.clients_table.setHorizontalHeaderLabels(["Nom", "Prénom", "Email", "Téléphone", "Date", "Actions"])
@@ -532,7 +522,6 @@ class MainWindow(QMainWindow):
         self.clients_table.setMinimumHeight(300)
         list_layout.addWidget(self.clients_table)
         
-        # === FORMULAIRE CLIENT ===
         self.client_form_container = QWidget()
         self.client_form_container.setObjectName("formContainer")
         form_layout = QVBoxLayout(self.client_form_container)
@@ -540,7 +529,6 @@ class MainWindow(QMainWindow):
         form_layout.setSpacing(0)
         self.client_form_container.hide()
         
-        # Ajout au stack
         self.client_stack.addWidget(list_widget)
         self.client_stack.addWidget(self.client_form_container)
         
@@ -551,151 +539,326 @@ class MainWindow(QMainWindow):
     def create_demandes_page(self):
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(0, 16, 0, 16)
-        layout.setSpacing(12)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
         
-        label = QLabel("📋 Demandes")
-        label.setStyleSheet("font-size: 18px; font-weight: 600; color: #0F172A;")
-        layout.addWidget(label)
+        self.demande_stack = QStackedWidget()
         
-        info = QLabel("📌 Gestion des demandes (à implémenter)")
-        info.setStyleSheet("color: #64748B; font-size: 14px;")
-        layout.addWidget(info)
-        layout.addStretch()
+        list_widget = QWidget()
+        list_layout = QVBoxLayout(list_widget)
+        list_layout.setContentsMargins(0, 16, 0, 16)
+        list_layout.setSpacing(12)
         
-        return page
-    
-    def create_messages_page(self):
-        page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setContentsMargins(0, 16, 0, 16)
-        layout.setSpacing(12)
+        actions = QHBoxLayout()
+        actions.setSpacing(10)
         
-        label = QLabel("💬 Messagerie")
-        label.setStyleSheet("font-size: 18px; font-weight: 600; color: #0F172A;")
-        layout.addWidget(label)
+        btn_new = QPushButton("➕ Nouvelle demande")
+        btn_new.setObjectName("actionBtn")
+        btn_new.clicked.connect(self.show_add_demande_form)
+        actions.addWidget(btn_new)
         
-        info = QLabel("📌 Messagerie (à implémenter)")
-        info.setStyleSheet("color: #64748B; font-size: 14px;")
-        layout.addWidget(info)
-        layout.addStretch()
+        actions.addStretch()
+        
+        lbl_filter = QLabel("Filtrer:")
+        lbl_filter.setStyleSheet("font-weight: 600; color: #334155;")
+        actions.addWidget(lbl_filter)
+        
+        self.combo_filter = QComboBox()
+        self.combo_filter.addItems(["Tous", "En attente", "En cours", "Traité", "Clôturé"])
+        self.combo_filter.currentTextChanged.connect(self.load_demandes)
+        actions.addWidget(self.combo_filter)
+        
+        btn_export_excel = QPushButton("📊 Excel")
+        btn_export_excel.setObjectName("exportBtn")
+        btn_export_excel.clicked.connect(self.export_excel)
+        actions.addWidget(btn_export_excel)
+        
+        btn_export_pdf = QPushButton("📄 PDF")
+        btn_export_pdf.setObjectName("exportBtn")
+        btn_export_pdf.clicked.connect(self.export_pdf)
+        actions.addWidget(btn_export_pdf)
+        
+        btn_refresh = QPushButton("🔄 Actualiser")
+        btn_refresh.setObjectName("actionBtnSecondary")
+        btn_refresh.clicked.connect(self.load_demandes)
+        actions.addWidget(btn_refresh)
+        
+        list_layout.addLayout(actions)
+        
+        self.demandes_table = QTableWidget()
+        self.demandes_table.setColumnCount(6)
+        self.demandes_table.setHorizontalHeaderLabels(["Client", "Type", "Statut", "Priorité", "Date", "Actions"])
+        self.demandes_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.demandes_table.setShowGrid(False)
+        self.demandes_table.verticalHeader().setVisible(False)
+        self.demandes_table.setAlternatingRowColors(True)
+        self.demandes_table.setMinimumHeight(300)
+        list_layout.addWidget(self.demandes_table)
+        
+        self.demande_form_container = QWidget()
+        self.demande_form_container.setObjectName("formContainer")
+        form_layout = QVBoxLayout(self.demande_form_container)
+        form_layout.setContentsMargins(0, 0, 0, 0)
+        form_layout.setSpacing(0)
+        self.demande_form_container.hide()
+        
+        self.demande_stack.addWidget(list_widget)
+        self.demande_stack.addWidget(self.demande_form_container)
+        
+        layout.addWidget(self.demande_stack)
         
         return page
     
     def create_stats_page(self):
-        page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setContentsMargins(0, 16, 0, 16)
-        layout.setSpacing(12)
-        
-        label = QLabel("📈 Statistiques")
-        label.setStyleSheet("font-size: 18px; font-weight: 600; color: #0F172A;")
-        layout.addWidget(label)
-        
-        info = QLabel("📊 Statistiques (à implémenter)")
-        info.setStyleSheet("color: #64748B; font-size: 14px;")
-        layout.addWidget(info)
-        layout.addStretch()
-        
-        return page
+        self.stats_page = StatsPage(self)
+        return self.stats_page
     
-    def create_users_page(self):
-        page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setContentsMargins(0, 16, 0, 16)
-        layout.setSpacing(12)
-        
-        label = QLabel("👤 Utilisateurs")
-        label.setStyleSheet("font-size: 18px; font-weight: 600; color: #0F172A;")
-        layout.addWidget(label)
-        
-        info = QLabel("📌 Gestion des utilisateurs (à implémenter)")
-        info.setStyleSheet("color: #64748B; font-size: 14px;")
-        layout.addWidget(info)
-        layout.addStretch()
-        
-        return page
+    def create_backups_page(self):
+        self.backups_page = BackupsPage(self)
+        return self.backups_page
     
     def create_settings_page(self):
-        page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setContentsMargins(0, 16, 0, 16)
-        layout.setSpacing(12)
-        
-        label = QLabel("⚙️ Paramètres")
-        label.setStyleSheet("font-size: 18px; font-weight: 600; color: #0F172A;")
-        layout.addWidget(label)
-        
-        info = QLabel("📌 Configuration (à implémenter)")
-        info.setStyleSheet("color: #64748B; font-size: 14px;")
-        layout.addWidget(info)
-        layout.addStretch()
-        
-        return page
+        self.settings_page = SettingsPage(self)
+        self.settings_page.settings_updated.connect(self.on_settings_updated)
+        return self.settings_page
     
-    # === GESTION DU FORMULAIRE CLIENT ===
+    def on_settings_updated(self):
+        if hasattr(self.settings_page, 'config'):
+            theme = self.settings_page.config.get('theme', 'Clair')
+        print("✅ Paramètres mis à jour")
     
     def show_add_client_form(self):
-        """Affiche le formulaire d'ajout de client"""
         self.show_client_form()
     
     def show_edit_client_form(self, client_data):
-        """Affiche le formulaire de modification"""
         self.show_client_form(client_data)
     
     def show_client_form(self, client_data=None):
-        """Affiche le formulaire client en pleine page"""
-        # Vérifier que le conteneur existe
         if not self.client_form_container:
             return
         
-        # Nettoyer l'ancien formulaire
         if self.client_form:
-            # Supprimer le widget du layout
             if self.client_form_container.layout():
                 self.client_form_container.layout().removeWidget(self.client_form)
             self.client_form.deleteLater()
             self.client_form = None
         
-        # Créer le nouveau formulaire
         self.client_form = ClientForm(self, client_data)
         self.client_form.back_to_list.connect(self.hide_client_form)
         self.client_form.client_saved.connect(self.on_client_saved)
         
-        # Ajouter au conteneur
         if self.client_form_container.layout():
             self.client_form_container.layout().addWidget(self.client_form)
         
         self.client_form_container.show()
         
-        # Basculer vers le formulaire dans le stack
         if self.client_stack:
             self.client_stack.setCurrentWidget(self.client_form_container)
         
-        # Mettre à jour le titre
         self.page_title.setText("👤 Nouveau client" if not client_data else "✏️ Modifier le client")
         self.page_subtitle.setText("Remplissez les informations du client")
     
     def hide_client_form(self):
-        """Cache le formulaire et revient à la liste"""
         if self.client_form_container:
             self.client_form_container.hide()
         
         if self.client_stack:
             self.client_stack.setCurrentIndex(0)
         
-        # Restaurer le titre
         self.page_title.setText("Clients")
         self.page_subtitle.setText("Gestion des clients enregistrés")
         
         self.load_clients()
     
     def on_client_saved(self):
-        """Appelé après sauvegarde d'un client"""
         self.load_clients()
         self.load_dashboard()
     
-    # === CHARGEMENT DES DONNÉES ===
+    def show_add_demande_form(self, client_id=None):
+        self.show_demande_form(client_id=client_id)
+    
+    def show_edit_demande_form(self, demande_data):
+        self.show_demande_form(demande_data=demande_data)
+    
+    def show_demande_form(self, demande_data=None, client_id=None):
+        if not self.demande_form_container:
+            return
+        
+        if hasattr(self, 'demande_form') and self.demande_form:
+            if self.demande_form_container.layout():
+                self.demande_form_container.layout().removeWidget(self.demande_form)
+            self.demande_form.deleteLater()
+            self.demande_form = None
+        
+        self.demande_form = DemandeForm(self, demande_data, client_id)
+        self.demande_form.back_to_list.connect(self.hide_demande_form)
+        self.demande_form.demande_saved.connect(self.on_demande_saved)
+        
+        if self.demande_form_container.layout():
+            self.demande_form_container.layout().addWidget(self.demande_form)
+        
+        self.demande_form_container.show()
+        
+        if self.demande_stack:
+            self.demande_stack.setCurrentWidget(self.demande_form_container)
+        
+        self.page_title.setText("📋 Nouvelle demande" if not demande_data else "✏️ Modifier la demande")
+        self.page_subtitle.setText("Remplissez les informations de la demande")
+    
+    def hide_demande_form(self):
+        if self.demande_form_container:
+            self.demande_form_container.hide()
+        
+        if self.demande_stack:
+            self.demande_stack.setCurrentIndex(0)
+        
+        self.page_title.setText("Demandes")
+        self.page_subtitle.setText("Suivi des demandes clients")
+        
+        self.load_demandes()
+    
+    def on_demande_saved(self):
+        self.load_demandes()
+        self.load_dashboard()
+    
+    def get_demandes_data(self):
+        try:
+            demandes = db.execute_query("""
+                SELECT 
+                    v.nom as client_nom, 
+                    v.prenom as client_prenom,
+                    v.email as client_email,
+                    v.telephone as client_telephone,
+                    d.type_demande,
+                    d.date_creation,
+                    d.commentaires
+                FROM demandes d
+                JOIN visiteurs v ON d.visiteur_id = v.id
+                ORDER BY d.date_creation DESC
+                LIMIT 1000
+            """)
+            
+            if not demandes:
+                return []
+            
+            result = []
+            for d in demandes:
+                result.append({
+                    'Client': f"{d['client_prenom']} {d['client_nom']}",
+                    'Email': d['client_email'] or '',
+                    'Téléphone': d['client_telephone'] or '',
+                    'Type de demande': d['type_demande'],
+                    'Date': d['date_creation'].strftime("%d/%m/%Y %H:%M") if d['date_creation'] else '',
+                    'Commentaires': d['commentaires'] or ''
+                })
+            
+            return result
+            
+        except Exception as e:
+            print(f"Erreur récupération données: {e}")
+            return []
+    
+    def export_excel(self):
+        try:
+            from src.utils.exporter import exporter
+            
+            data = self.get_demandes_data()
+            
+            if not data:
+                QMessageBox.warning(
+                    self,
+                    "⚠️ Aucune donnée",
+                    "Aucune demande à exporter.",
+                    QMessageBox.StandardButton.Ok
+                )
+                return
+            
+            filename, _ = QFileDialog.getSaveFileName(
+                self,
+                "Sauvegarder le fichier Excel",
+                f"demandes_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx",
+                "Fichiers Excel (*.xlsx)"
+            )
+            
+            if not filename:
+                return
+            
+            exporter.export_demandes_to_excel(data, filename)
+            
+            QMessageBox.information(
+                self,
+                "✅ Export réussi",
+                f"Le fichier Excel a été exporté :\n{filename}\n\n"
+                "📧 Vous pouvez l'envoyer par email au Directeur.",
+                QMessageBox.StandardButton.Ok
+            )
+            
+        except Exception as e:
+            QMessageBox.critical(
+                self,
+                "❌ Erreur",
+                f"Erreur lors de l'export Excel :\n{str(e)}",
+                QMessageBox.StandardButton.Ok
+            )
+    
+    def export_pdf(self):
+        try:
+            from src.utils.exporter import exporter
+            
+            data = self.get_demandes_data()
+            
+            if not data:
+                QMessageBox.warning(
+                    self,
+                    "⚠️ Aucune donnée",
+                    "Aucune demande à exporter.",
+                    QMessageBox.StandardButton.Ok
+                )
+                return
+            
+            filename, _ = QFileDialog.getSaveFileName(
+                self,
+                "Sauvegarder le fichier PDF",
+                f"demandes_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf",
+                "Fichiers PDF (*.pdf)"
+            )
+            
+            if not filename:
+                return
+            
+            exporter.export_demandes_to_pdf(data, filename)
+            
+            QMessageBox.information(
+                self,
+                "✅ Export réussi",
+                f"Le fichier PDF a été exporté :\n{filename}\n\n"
+                "📧 Vous pouvez l'envoyer par email au Directeur.",
+                QMessageBox.StandardButton.Ok
+            )
+            
+        except ImportError as e:
+            if 'reportlab' in str(e):
+                QMessageBox.critical(
+                    self,
+                    "❌ Erreur",
+                    "reportlab n'est pas installé.\n\n"
+                    "Installez avec: pip install reportlab",
+                    QMessageBox.StandardButton.Ok
+                )
+            else:
+                QMessageBox.critical(
+                    self,
+                    "❌ Erreur",
+                    f"Erreur lors de l'export PDF :\n{str(e)}",
+                    QMessageBox.StandardButton.Ok
+                )
+        except Exception as e:
+            QMessageBox.critical(
+                self,
+                "❌ Erreur",
+                f"Erreur lors de l'export PDF :\n{str(e)}",
+                QMessageBox.StandardButton.Ok
+            )
     
     def load_dashboard(self):
         try:
@@ -761,7 +924,6 @@ class MainWindow(QMainWindow):
                     self.clients_table.setItem(row, 3, QTableWidgetItem(c['telephone'] or '-'))
                     self.clients_table.setItem(row, 4, QTableWidgetItem(c['date_arrivee'].strftime("%d/%m/%Y")))
                     
-                    # Actions
                     action_widget = QWidget()
                     action_layout = QHBoxLayout(action_widget)
                     action_layout.setContentsMargins(0, 0, 0, 0)
@@ -790,26 +952,253 @@ class MainWindow(QMainWindow):
         except Exception as e:
             print(f"Erreur clients: {e}")
     
-    # === ACTIONS ===
+    def load_demandes(self):
+        try:
+            filter_text = self.combo_filter.currentText() if hasattr(self, 'combo_filter') else "Tous"
+            
+            query = """
+                SELECT d.id, d.type_demande, d.statut, d.priorite, d.date_creation,
+                       d.commentaires,
+                       v.nom as client_nom, v.prenom as client_prenom,
+                       u.nom as agent_nom
+                FROM demandes d
+                JOIN visiteurs v ON d.visiteur_id = v.id
+                LEFT JOIN utilisateurs u ON d.agent_id = u.id
+            """
+            
+            conditions = []
+            params = []
+            
+            if filter_text == "En attente":
+                conditions.append("d.statut = 'en_attente'")
+            elif filter_text == "En cours":
+                conditions.append("d.statut = 'en_cours'")
+            elif filter_text == "Traité":
+                conditions.append("d.statut = 'traite'")
+            elif filter_text == "Clôturé":
+                conditions.append("d.statut = 'cloture'")
+            
+            if conditions:
+                query += " WHERE " + " AND ".join(conditions)
+            
+            query += " ORDER BY d.date_creation DESC LIMIT 100"
+            
+            demandes = db.execute_query(query, tuple(params) if params else None)
+            
+            statut_colors = {
+                'en_attente': '#F59E0B',
+                'en_cours': '#3B82F6',
+                'traite': '#10B981',
+                'cloture': '#64748B'
+            }
+            
+            statut_labels = {
+                'en_attente': '⏳ En attente',
+                'en_cours': '🔄 En cours',
+                'traite': '✅ Traité',
+                'cloture': '📌 Clôturé'
+            }
+            
+            priorite_labels = {
+                1: '🟢 Basse',
+                2: '🔵 Normale',
+                3: '🟡 Moyenne',
+                4: '🟠 Haute',
+                5: '🔴 Urgente'
+            }
+            
+            self.demandes_table.setRowCount(len(demandes) if demandes else 0)
+            if demandes:
+                for row, d in enumerate(demandes):
+                    self.demandes_table.setItem(row, 0, QTableWidgetItem(f"{d['client_prenom']} {d['client_nom']}"))
+                    self.demandes_table.setItem(row, 1, QTableWidgetItem(d['type_demande']))
+                    
+                    statut_item = QTableWidgetItem(statut_labels.get(d['statut'], d['statut']))
+                    statut_item.setForeground(QColor(statut_colors.get(d['statut'], '#64748B')))
+                    self.demandes_table.setItem(row, 2, statut_item)
+                    
+                    self.demandes_table.setItem(row, 3, QTableWidgetItem(priorite_labels.get(d['priorite'], 'Normale')))
+                    self.demandes_table.setItem(row, 4, QTableWidgetItem(d['date_creation'].strftime("%d/%m/%Y")))
+                    
+                    action_widget = QWidget()
+                    action_layout = QHBoxLayout(action_widget)
+                    action_layout.setContentsMargins(0, 0, 0, 0)
+                    action_layout.setSpacing(4)
+                    
+                    btn_status = QPushButton("📌 Statut")
+                    btn_status.setObjectName("tableActionBtn")
+                    btn_status.clicked.connect(lambda checked, d=d: self.change_statut(d))
+                    
+                    btn_edit = QPushButton("✏️")
+                    btn_edit.setObjectName("tableActionBtn")
+                    btn_edit.setFixedWidth(30)
+                    btn_edit.clicked.connect(lambda checked, d=d: self.show_edit_demande_form(d))
+                    
+                    btn_delete = QPushButton("🗑️")
+                    btn_delete.setObjectName("tableActionBtnDanger")
+                    btn_delete.setFixedWidth(30)
+                    btn_delete.clicked.connect(lambda checked, d=d: self.delete_demande(d))
+                    
+                    action_layout.addWidget(btn_status)
+                    action_layout.addWidget(btn_edit)
+                    action_layout.addWidget(btn_delete)
+                    action_layout.addStretch()
+                    
+                    self.demandes_table.setCellWidget(row, 5, action_widget)
+                    
+        except Exception as e:
+            print(f"Erreur chargement demandes: {e}")
+    
+    def change_statut(self, demande):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("📌 Changer le statut")
+        dialog.setMinimumSize(400, 250)
+        dialog.setModal(True)
+        
+        layout = QVBoxLayout(dialog)
+        layout.setSpacing(10)
+        
+        current_status = demande['statut']
+        status_labels = {
+            'en_attente': '⏳ En attente',
+            'en_cours': '🔄 En cours',
+            'traite': '✅ Traité',
+            'cloture': '📌 Clôturé'
+        }
+        
+        lbl_current = QLabel(f"Statut actuel: {status_labels.get(current_status, current_status)}")
+        lbl_current.setStyleSheet("font-weight: 600;")
+        layout.addWidget(lbl_current)
+        
+        lbl_new = QLabel("Nouveau statut:")
+        layout.addWidget(lbl_new)
+        
+        combo_status = QComboBox()
+        status_items = [
+            ('en_attente', '⏳ En attente'),
+            ('en_cours', '🔄 En cours'),
+            ('traite', '✅ Traité'),
+            ('cloture', '📌 Clôturé')
+        ]
+        
+        current_index = 0
+        for i, (value, label) in enumerate(status_items):
+            combo_status.addItem(label, value)
+            if value == current_status:
+                current_index = i
+        
+        combo_status.setCurrentIndex(current_index)
+        layout.addWidget(combo_status)
+        
+        lbl_comment = QLabel("Commentaire (optionnel):")
+        layout.addWidget(lbl_comment)
+        
+        input_comment = QTextEdit()
+        input_comment.setPlaceholderText("Ajoutez un commentaire sur ce changement...")
+        input_comment.setMaximumHeight(60)
+        layout.addWidget(input_comment)
+        
+        btn_layout = QHBoxLayout()
+        btn_cancel = QPushButton("Annuler")
+        btn_cancel.clicked.connect(dialog.reject)
+        
+        btn_save = QPushButton("✅ Valider")
+        btn_save.setStyleSheet("background: #4F46E5; color: white; padding: 8px 20px; border-radius: 8px;")
+        btn_save.clicked.connect(lambda: update_status())
+        
+        btn_layout.addWidget(btn_cancel)
+        btn_layout.addStretch()
+        btn_layout.addWidget(btn_save)
+        layout.addLayout(btn_layout)
+        
+        def update_status():
+            new_status = combo_status.currentData()
+            comment = input_comment.toPlainText().strip()
+            
+            try:
+                db.execute_query("""
+                    UPDATE demandes SET statut = %s, commentaires = CONCAT(commentaires, %s)
+                    WHERE id = %s
+                """, (new_status, f"\n[{datetime.now().strftime('%d/%m/%Y %H:%M')}] Changement statut -> {new_status}: {comment}", demande['id']))
+                
+                QMessageBox.information(dialog, "✅ Succès", "Statut mis à jour !", QMessageBox.StandardButton.Ok)
+                dialog.accept()
+                self.load_demandes()
+                self.load_dashboard()
+                
+            except Exception as e:
+                QMessageBox.critical(dialog, "❌ Erreur", f"Erreur: {str(e)}", QMessageBox.StandardButton.Ok)
+        
+        dialog.exec()
+    
+    def delete_demande(self, demande):
+        reply = QMessageBox.question(
+            self,
+            "🗑️ Supprimer la demande",
+            f"Êtes-vous sûr de vouloir supprimer cette demande ?\n⚠️ Action irréversible.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+        )
+        
+        if reply == QMessageBox.StandardButton.Yes:
+            try:
+                db.execute_query("DELETE FROM demandes WHERE id = %s", (demande['id'],))
+                QMessageBox.information(self, "✅ Succès", "Demande supprimée.", QMessageBox.StandardButton.Ok)
+                self.load_demandes()
+                self.load_dashboard()
+            except Exception as e:
+                QMessageBox.critical(self, "❌ Erreur", f"Erreur: {str(e)}", QMessageBox.StandardButton.Ok)
     
     def view_client(self, client):
-        """Affiche les détails d'un client"""
-        result = db.execute_one("SELECT services FROM visiteurs WHERE id = %s", (client['id'],))
-        services = result['services'] if result and result['services'] else "Aucun"
-        
-        QMessageBox.information(
-            self,
-            "👤 Client",
-            f"Nom: {client['prenom']} {client['nom']}\n"
-            f"Email: {client['email'] or '-'}\n"
-            f"Téléphone: {client['telephone'] or '-'}\n"
-            f"Date: {client['date_arrivee'].strftime('%d/%m/%Y')}\n"
-            f"Services: {services}",
-            QMessageBox.StandardButton.Ok
-        )
+        try:
+            result = db.execute_one("""
+                SELECT id, nom, prenom, email, telephone, 
+                       type_piece, numero_piece, services, notes, 
+                       date_arrivee, date_depart,
+                       CASE WHEN piece_identite_chiffree IS NOT NULL THEN 'Oui' ELSE 'Non' END as recto,
+                       CASE WHEN piece_verso_chiffree IS NOT NULL THEN 'Oui' ELSE 'Non' END as verso
+                FROM visiteurs 
+                WHERE id = %s
+            """, (client['id'],))
+            
+            if not result:
+                QMessageBox.warning(self, "Erreur", "Client non trouvé.", QMessageBox.StandardButton.Ok)
+                return
+            
+            services = result['services'] if result['services'] else "Aucun"
+            
+            details = f"""
+┌─────────────────────────────────────────┐
+│            INFORMATIONS CLIENT           │
+├─────────────────────────────────────────┤
+│ Nom            : {result['nom']}
+│ Prénom         : {result['prenom']}
+│ Email          : {result['email'] or '-'}
+│ Téléphone      : {result['telephone'] or '-'}
+├─────────────────────────────────────────┤
+│ Type de pièce  : {result['type_piece']}
+│ Numéro pièce   : {result['numero_piece']}
+│ Recto scanné   : {result['recto']}
+│ Verso scanné   : {result['verso']}
+├─────────────────────────────────────────┤
+│ Services       : {services}
+│ Notes          : {result['notes'] or '-'}
+├─────────────────────────────────────────┤
+│ Date arrivée   : {result['date_arrivee'].strftime('%d/%m/%Y à %H:%M') if result['date_arrivee'] else '-'}
+│ Date départ    : {result['date_depart'].strftime('%d/%m/%Y à %H:%M') if result['date_depart'] else 'En cours'}
+└─────────────────────────────────────────┘
+            """
+            
+            QMessageBox.information(
+                self,
+                "👤 Détails du client",
+                details,
+                QMessageBox.StandardButton.Ok
+            )
+            
+        except Exception as e:
+            QMessageBox.critical(self, "❌ Erreur", f"Erreur: {str(e)}", QMessageBox.StandardButton.Ok)
     
     def delete_client(self, client):
-        """Supprime un client"""
         reply = QMessageBox.question(
             self,
             "🗑️ Supprimer le client",
