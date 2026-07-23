@@ -19,9 +19,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
 
 from src.database.connexion import db
 
-# Import matplotlib pour les graphiques
+# Import matplotlib pour les graphiques - CORRECTION pour PySide6
 try:
-    from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
+    from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
     from matplotlib.figure import Figure
     import matplotlib.pyplot as plt
     plt.rcParams['font.family'] = 'Segoe UI'
@@ -153,12 +153,13 @@ class StatsPage(QWidget):
         header_left = QVBoxLayout()
         header_left.setSpacing(2)
         
-        title = QLabel("📈 Statistiques")
-        title.setStyleSheet("font-size: 20px; font-weight: 700; color: #0F172A;")
+        title = QLabel("📊 Statistiques")
+        title.setObjectName("sectionTitle")
+        title.setStyleSheet("font-size: 22px; font-weight: 700; color: #0F172A;")
         header_left.addWidget(title)
         
-        subtitle = QLabel("Analyse de l'activité de l'agence")
-        subtitle.setStyleSheet("font-size: 13px; color: #64748B;")
+        subtitle = QLabel("Analyse des données")
+        subtitle.setStyleSheet("font-size: 14px; color: #64748B;")
         header_left.addWidget(subtitle)
         
         header_layout.addLayout(header_left)
@@ -180,11 +181,6 @@ class StatsPage(QWidget):
         
         header_layout.addLayout(period_layout)
         
-        btn_refresh = QPushButton("🔄 Actualiser")
-        btn_refresh.setObjectName("refreshBtn")
-        btn_refresh.clicked.connect(self.load_stats)
-        header_layout.addWidget(btn_refresh)
-        
         main_layout.addWidget(header)
         
         # Zone scrollable
@@ -204,8 +200,8 @@ class StatsPage(QWidget):
         kpis = [
             ("👥", "Clients", "0", "#4F46E5"),
             ("📋", "Demandes", "0", "#7C3AED"),
-            ("✅", "Taux conversion", "0%", "#10B981"),
-            ("⏱", "Temps moyen", "0j", "#F59E0B")
+            ("✅", "Traités", "0", "#10B981"),
+            ("⏳", "En attente", "0", "#F59E0B")
         ]
         
         for i, (icon, label, value, color) in enumerate(kpis):
@@ -324,32 +320,16 @@ class StatsPage(QWidget):
             result = db.execute_one("SELECT COUNT(*) FROM demandes")
             demandes = result['count'] if result else 0
             
-            # Taux de conversion (demandes traitées / total)
-            result = db.execute_one("""
-                SELECT 
-                    COUNT(*) as total,
-                    SUM(CASE WHEN statut IN ('traite', 'cloture') THEN 1 ELSE 0 END) as traites
-                FROM demandes
-            """)
-            total = result['total'] if result else 0
-            traites = result['traites'] if result else 0
-            taux = (traites / total * 100) if total > 0 else 0
+            # Demandes traitées
+            result = db.execute_one("SELECT COUNT(*) FROM demandes WHERE statut IN ('traite', 'cloture')")
+            traites = result['count'] if result else 0
             
-            # Temps moyen de traitement
-            result = db.execute_one("""
-                SELECT AVG(EXTRACT(EPOCH FROM (date_traitement - date_creation))) as avg_time
-                FROM demandes
-                WHERE date_traitement IS NOT NULL AND statut IN ('traite', 'cloture')
-            """)
-            avg_time = result['avg_time'] if result and result['avg_time'] else 0
-            if avg_time > 0:
-                avg_days = avg_time / 86400  # Convertir en jours
-                avg_str = f"{avg_days:.1f}j"
-            else:
-                avg_str = "N/A"
+            # Demandes en attente
+            result = db.execute_one("SELECT COUNT(*) FROM demandes WHERE statut = 'en_attente'")
+            en_attente = result['count'] if result else 0
             
             # Mettre à jour les cartes
-            values = [str(clients), str(demandes), f"{taux:.0f}%", avg_str]
+            values = [str(clients), str(demandes), str(traites), str(en_attente)]
             for i, card in enumerate(self.kpi_cards):
                 if i < len(values):
                     card.value_label.setText(values[i])
@@ -459,7 +439,9 @@ class StatsPage(QWidget):
             labels = [d['type_demande'] for d in data]
             sizes = [d['total'] for d in data]
             
-            colors = ['#4F46E5', '#7C3AED', '#F59E0B', '#10B981', '#EF4444']
+            # Palette de couleurs pour les nouveaux types
+            colors = ['#4F46E5', '#7C3AED', '#F59E0B', '#10B981', '#EF4444', 
+                      '#06B6D4', '#8B5CF6', '#EC4899', '#14B8A6']
             
             fig = self.chart2_figure.figure
             ax = self.chart2_figure.ax

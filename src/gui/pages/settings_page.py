@@ -178,7 +178,7 @@ class SettingsPage(QWidget):
         title.setObjectName("sectionTitle")
         header_left.addWidget(title)
         
-        subtitle = QLabel("Changement de mot de passe")
+        subtitle = QLabel("Gestion du compte utilisateur")
         subtitle.setObjectName("sectionSubtitle")
         header_left.addWidget(subtitle)
         
@@ -214,15 +214,21 @@ class SettingsPage(QWidget):
         info_layout = QVBoxLayout()
         info_layout.setSpacing(2)
         
-        name_label = QLabel(self.current_user.nom if self.current_user else "Utilisateur")
+        # Nom de l'utilisateur
+        user_name = self.current_user.nom if self.current_user else "Utilisateur"
+        name_label = QLabel(user_name)
         name_label.setObjectName("userNameDisplay")
         info_layout.addWidget(name_label)
         
-        email_label = QLabel(self.current_user.email if self.current_user else "email@exemple.com")
+        # Email de l'utilisateur
+        user_email = self.current_user.email if self.current_user else "email@exemple.com"
+        email_label = QLabel(user_email)
         email_label.setObjectName("userEmailDisplay")
         info_layout.addWidget(email_label)
         
-        role_label = QLabel("Rôle: Secrétaire")
+        # Rôle de l'utilisateur
+        role = self.current_user.role if self.current_user and hasattr(self.current_user, 'role') else "Administrateur"
+        role_label = QLabel(f"Rôle: {role}")
         role_label.setStyleSheet("color: #64748B; font-size: 12px;")
         info_layout.addWidget(role_label)
         

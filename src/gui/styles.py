@@ -50,13 +50,13 @@ COLORS = {
 # === POLICES ===
 FONT_FAMILY = "Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif"
 FONT_SIZES = {
-    'h1': 28,
-    'h2': 22,
-    'h3': 18,
-    'h4': 15,
-    'body': 14,
-    'small': 12,
-    'tiny': 10,
+    'h1': 24,
+    'h2': 20,
+    'h3': 16,
+    'h4': 13,
+    'body': 12,
+    'small': 10,
+    'tiny': 8,
 }
 
 def get_global_style():

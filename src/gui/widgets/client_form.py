@@ -4,14 +4,16 @@ SIGB-CI Gestion des Clients
 """
 import sys
 import os
+import shutil
 from datetime import datetime
+from pathlib import Path
+from typing import Optional, Dict, Any
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
     QLabel, QLineEdit, QPushButton, QComboBox,
     QFrame, QMessageBox, QFileDialog, QScrollArea,
-    QCheckBox, QTextEdit, QGroupBox, QTabWidget,
-    QListWidget, QListWidgetItem
+    QCheckBox, QGroupBox, QTabWidget
 )
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QPixmap
@@ -20,25 +22,30 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
 
 from src.database.connexion import db
 from src.security.auth import auth
-from src.security.encryption import encrypt_image
+from src.utils.notifications import send_client_welcome
 
 
 class ClientForm(QWidget):
+    """Formulaire client en pleine page"""
 
     back_to_list = Signal()
     client_saved = Signal()
 
-    def __init__(self, parent=None, client_data=None):
+    def __init__(self, parent=None, client_data: Optional[Dict[str, Any]] = None):
         super().__init__(parent)
 
         self.client_data = client_data
         self.is_edit_mode = client_data is not None
+        self.client_id = client_data.get('id') if client_data else None
 
-        self.recto_image_path = None
-        self.verso_image_path = None
+        self.recto_image_path: Optional[str] = None
+        self.verso_image_path: Optional[str] = None
+        self.recto_saved_path: Optional[str] = None
+        self.verso_saved_path: Optional[str] = None
 
-        self.services = ["Achat", "Location", "Estimation", "Visite", "Autre"]
-        self.selected_services = []
+        # Dossier des photos
+        self.photos_dir = Path(__file__).parent.parent.parent.parent / 'data' / 'photos'
+        self.photos_dir.mkdir(parents=True, exist_ok=True)
 
         self.setup_ui()
         self.apply_styles()
@@ -69,7 +76,7 @@ class ClientForm(QWidget):
                 background: transparent;
             }
 
-            QLineEdit, QTextEdit {
+            QLineEdit {
                 border: 2px solid #E2E8F0;
                 border-radius: 10px;
                 padding: 10px 14px;
@@ -78,7 +85,7 @@ class ClientForm(QWidget):
                 background: #FFFFFF;
                 color: #0F172A;
             }
-            QLineEdit:focus, QTextEdit:focus {
+            QLineEdit:focus {
                 border-color: #4F46E5;
             }
             QLineEdit[error="true"] {
@@ -130,31 +137,6 @@ class ClientForm(QWidget):
             QComboBox QAbstractItemView::item:selected {
                 background: #EEF2FF;
                 color: #4F46E5;
-            }
-
-            QListWidget {
-                border: 2px solid #E2E8F0;
-                border-radius: 10px;
-                padding: 4px;
-                background: #FFFFFF;
-                min-height: 80px;
-                max-height: 120px;
-            }
-            QListWidget::item {
-                padding: 8px 12px;
-                border-radius: 6px;
-                color: #0F172A;
-                background: transparent;
-            }
-            QListWidget::item:hover {
-                background: #F1F5F9;
-            }
-            QListWidget::item:selected {
-                background: #EEF2FF;
-                color: #4F46E5;
-            }
-            QListWidget:focus {
-                border-color: #4F46E5;
             }
 
             QPushButton#saveBtn {
@@ -406,37 +388,8 @@ class ClientForm(QWidget):
         grid.addWidget(lbl_numero_piece, 6, 0)
 
         self.input_numero_piece = QLineEdit()
-        self.input_numero_piece.setPlaceholderText("123456789")
+        self.input_numero_piece.setPlaceholderText("CI1234567")
         grid.addWidget(self.input_numero_piece, 6, 1)
-
-        lbl_service = QLabel("Service demandé *")
-        lbl_service.setObjectName("fieldLabel")
-        grid.addWidget(lbl_service, 7, 0)
-
-        service_layout = QVBoxLayout()
-        service_layout.setSpacing(4)
-
-        self.list_services = QListWidget()
-        self.list_services.setSelectionMode(QListWidget.SelectionMode.MultiSelection)
-        for service in self.services:
-            self.list_services.addItem(service)
-
-        service_layout.addWidget(self.list_services)
-
-        lbl_service_info = QLabel("Sélectionnez un ou plusieurs services (Ctrl+clic)")
-        lbl_service_info.setStyleSheet("color: #94A3B8; font-size: 11px;")
-        service_layout.addWidget(lbl_service_info)
-
-        grid.addLayout(service_layout, 7, 1)
-
-        lbl_notes = QLabel("Notes")
-        lbl_notes.setObjectName("fieldLabel")
-        grid.addWidget(lbl_notes, 8, 0)
-
-        self.input_notes = QTextEdit()
-        self.input_notes.setPlaceholderText("Informations complémentaires...")
-        self.input_notes.setMaximumHeight(70)
-        grid.addWidget(self.input_notes, 8, 1)
 
         scroll_layout.addLayout(grid)
 
@@ -494,7 +447,7 @@ class ClientForm(QWidget):
 
         scan_group_layout.addWidget(self.tab_widget)
 
-        scan_info = QLabel("💡 Formats: PNG, JPG, PDF (max 5MB) - Verso optionnel")
+        scan_info = QLabel("💡 Formats: PNG, JPG (max 5MB) - Les images sont sauvegardées dans data/photos/")
         scan_info.setStyleSheet("color: #94A3B8; font-size: 11px;")
         scan_group_layout.addWidget(scan_info)
 
@@ -520,7 +473,7 @@ class ClientForm(QWidget):
         scroll.setWidget(scroll_widget)
         main_layout.addWidget(scroll, 1)
 
-    def on_type_piece_changed(self, type_piece):
+    def on_type_piece_changed(self, type_piece: str):
         has_verso = type_piece in ["CNI", "Passeport"]
 
         self.check_verso.setChecked(has_verso)
@@ -533,7 +486,7 @@ class ClientForm(QWidget):
             self.clear_preview("verso")
             self.btn_scan_verso.setText("📷  Importer le verso")
 
-    def on_verso_toggle(self, state):
+    def on_verso_toggle(self, state: int):
         is_checked = state == Qt.CheckState.Checked
         self.tab_widget.setTabEnabled(1, is_checked)
 
@@ -542,15 +495,26 @@ class ClientForm(QWidget):
             self.clear_preview("verso")
             self.btn_scan_verso.setText("📷  Importer le verso")
 
-    def scan_identity(self, side):
+    def scan_identity(self, side: str):
         file_path, _ = QFileDialog.getOpenFileName(
             self,
             f"Sélectionner la pièce - {side}",
             "",
-            "Images (*.png *.jpg *.jpeg *.bmp);;PDF (*.pdf)"
+            "Images (*.png *.jpg *.jpeg *.bmp)"
         )
 
         if not file_path:
+            return
+
+        # Vérifier la taille du fichier (max 5MB)
+        file_size = os.path.getsize(file_path)
+        if file_size > 5 * 1024 * 1024:
+            QMessageBox.warning(
+                self,
+                "⚠️ Fichier trop volumineux",
+                "Le fichier dépasse 5MB. Veuillez choisir une image plus petite.",
+                QMessageBox.StandardButton.Ok
+            )
             return
 
         if side == "recto":
@@ -564,7 +528,7 @@ class ClientForm(QWidget):
 
         self.display_image_preview(file_path, preview_widget)
 
-    def display_image_preview(self, file_path, preview_widget):
+    def display_image_preview(self, file_path: str, preview_widget: QFrame):
         pixmap = QPixmap(file_path)
         if pixmap.isNull():
             return
@@ -593,10 +557,39 @@ class ClientForm(QWidget):
             widget = side_or_widget
 
         if widget.layout():
-            while widget.layout().count():
-                item = widget.layout().takeAt(0)
-                if item.widget():
-                    item.widget().deleteLater()
+            layout = widget.layout()
+            while layout.count(): # type: ignore
+                item = layout.takeAt(0) # type: ignore
+                if item.widget(): # type: ignore
+                    item.widget().deleteLater() # type: ignore
+
+    def _save_image(self, source_path: str, client_id: int, side: str) -> Optional[str]:
+        """Copie l'image dans le dossier data/photos/ et retourne le chemin"""
+        if not source_path or not os.path.exists(source_path):
+            return None
+
+        # Déterminer l'extension
+        ext = os.path.splitext(source_path)[1].lower()
+        if ext not in ['.jpg', '.jpeg', '.png', '.bmp']:
+            ext = '.jpg'
+
+        # Nom du fichier: client_{id}_{side}{ext}
+        filename = f"client_{client_id}_{side}{ext}"
+        dest_path = self.photos_dir / filename
+
+        # Copier l'image
+        shutil.copy2(source_path, dest_path)
+
+        return str(dest_path)
+
+    def _send_welcome_notifications(self, client_data: Dict[str, Any]):
+        """Envoie les notifications de bienvenue par email et WhatsApp"""
+        try:
+            # Appeler la fonction de notification
+            send_client_welcome(client_data)
+            print(f"✅ Notifications envoyées pour {client_data.get('prenom')} {client_data.get('nom')}")
+        except Exception as e:
+            print(f"❌ Erreur lors de l'envoi des notifications: {e}")
 
     def load_client_data(self):
         if not self.client_data:
@@ -614,22 +607,24 @@ class ClientForm(QWidget):
             self.combo_type_piece.setCurrentIndex(index)
 
         self.input_numero_piece.setText(self.client_data.get('numero_piece', ''))
-        self.input_notes.setText(self.client_data.get('notes', ''))
 
-        services = self.client_data.get('services', [])
-        if services:
-            for i in range(self.list_services.count()):
-                item = self.list_services.item(i)
-                if item.text() in services:
-                    item.setSelected(True)
+        # Charger les images depuis le dossier data/photos/
+        client_id = self.client_data.get('id')
+        if client_id:
+            # Chercher les images dans le dossier
+            for file in self.photos_dir.glob(f"client_{client_id}_recto.*"):
+                self.recto_saved_path = str(file)
+                self.display_image_preview(str(file), self.recto_preview)
+                self.btn_scan_recto.setText("🔄  Changer le recto")
+                break
 
-    def get_selected_services(self):
-        selected = []
-        for i in range(self.list_services.count()):
-            item = self.list_services.item(i)
-            if item.isSelected():
-                selected.append(item.text())
-        return selected
+            for file in self.photos_dir.glob(f"client_{client_id}_verso.*"):
+                self.verso_saved_path = str(file)
+                self.display_image_preview(str(file), self.verso_preview)
+                self.btn_scan_verso.setText("🔄  Changer le verso")
+                self.check_verso.setChecked(True)
+                self.tab_widget.setTabEnabled(1, True)
+                break
 
     def save_client(self):
         nom = self.input_nom.text().strip()
@@ -639,8 +634,6 @@ class ClientForm(QWidget):
         profession = self.input_profession.text().strip()
         type_piece = self.combo_type_piece.currentText()
         numero_piece = self.input_numero_piece.text().strip()
-        notes = self.input_notes.toPlainText().strip()
-        services = self.get_selected_services()
 
         errors = []
         self.input_nom.setProperty("error", False)
@@ -662,8 +655,6 @@ class ClientForm(QWidget):
             errors.append("Numéro de pièce")
             self.input_numero_piece.setProperty("error", True)
             self.style().polish(self.input_numero_piece)
-        if not services:
-            errors.append("Service demandé")
 
         if errors:
             QMessageBox.warning(
@@ -685,54 +676,80 @@ class ClientForm(QWidget):
                 self.style().polish(self.input_email)
                 return
 
-        recto_chiffre = None
-        verso_chiffre = None
-
-        if self.recto_image_path:
-            try:
-                with open(self.recto_image_path, 'rb') as f:
-                    recto_chiffre = encrypt_image(f.read())
-            except Exception as e:
-                QMessageBox.warning(self, "Erreur", f"Erreur image recto: {str(e)}", QMessageBox.StandardButton.Ok)
-                return
-
-        if self.check_verso.isChecked() and self.verso_image_path:
-            try:
-                with open(self.verso_image_path, 'rb') as f:
-                    verso_chiffre = encrypt_image(f.read())
-            except Exception as e:
-                QMessageBox.warning(self, "Erreur", f"Erreur image verso: {str(e)}", QMessageBox.StandardButton.Ok)
-                return
-
         try:
-            if self.is_edit_mode:
+            if self.is_edit_mode and self.client_data:
+                client_id = self.client_data.get('id')
+
+                if client_id is None:
+                    raise ValueError("ID client introuvable")
+
+                # Mettre à jour le client
                 db.execute_query("""
                     UPDATE visiteurs SET
                         nom = %s, prenom = %s, email = %s, telephone = %s,
                         profession = %s,
-                        type_piece = %s, numero_piece = %s,
-                        piece_identite_chiffree = COALESCE(%s, piece_identite_chiffree),
-                        piece_verso_chiffree = COALESCE(%s, piece_verso_chiffree),
-                        services = %s,
-                        notes = %s
+                        type_piece = %s, numero_piece = %s
                     WHERE id = %s
-                """, (nom, prenom, email, telephone, profession, type_piece, numero_piece,
-                      recto_chiffre, verso_chiffre, ','.join(services), notes, self.client_data['id']))
+                """, (nom, prenom, email, telephone, profession, type_piece, numero_piece, client_id))
+
+                # Gérer les images
+                if self.recto_image_path:
+                    # Supprimer l'ancienne image si elle existe
+                    if self.recto_saved_path and os.path.exists(self.recto_saved_path):
+                        try:
+                            os.remove(self.recto_saved_path)
+                        except:
+                            pass
+                    # Sauvegarder la nouvelle image
+                    self._save_image(self.recto_image_path, client_id, "recto")
+
+                if self.check_verso.isChecked() and self.verso_image_path:
+                    # Supprimer l'ancienne image si elle existe
+                    if self.verso_saved_path and os.path.exists(self.verso_saved_path):
+                        try:
+                            os.remove(self.verso_saved_path)
+                        except:
+                            pass
+                    # Sauvegarder la nouvelle image
+                    self._save_image(self.verso_image_path, client_id, "verso")
 
                 QMessageBox.information(self, "✅ Succès", "Client modifié avec succès !", QMessageBox.StandardButton.Ok)
+
             else:
-                db.insert_and_get_id("""
+                # Créer le client
+                user_id = auth.current_user.id if auth.current_user else None
+                client_id = db.insert_and_get_id("""
                     INSERT INTO visiteurs (
                         nom, prenom, email, telephone, profession,
                         type_piece, numero_piece,
-                        piece_identite_chiffree, piece_verso_chiffree,
-                        services, notes, secretaire_id, date_arrivee
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        secretaire_id, date_arrivee
+                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                     RETURNING id
                 """, (nom, prenom, email, telephone, profession, type_piece, numero_piece,
-                      recto_chiffre, verso_chiffre, ','.join(services), notes, auth.current_user.id, datetime.now()))
+                      user_id, datetime.now()))
 
-                QMessageBox.information(self, "✅ Succès", f"Client {prenom} {nom} enregistré !", QMessageBox.StandardButton.Ok)
+                if client_id is None:
+                    raise ValueError("Erreur lors de la création du client")
+
+                # Sauvegarder les images avec l'ID du client
+                if self.recto_image_path:
+                    self._save_image(self.recto_image_path, client_id, "recto")
+
+                if self.check_verso.isChecked() and self.verso_image_path:
+                    self._save_image(self.verso_image_path, client_id, "verso")
+
+                # ===== ENVOI DES NOTIFICATIONS DE BIENVENUE =====
+                client_data = {
+                    'id': client_id,
+                    'nom': nom,
+                    'prenom': prenom,
+                    'email': email,
+                    'telephone': telephone,
+                    'profession': profession
+                }
+                self._send_welcome_notifications(client_data)
+
+                QMessageBox.information(self, "✅ Succès", f"Client {prenom} {nom} enregistré !\n\n📧 Un email de bienvenue a été envoyé.\n📱 Un message WhatsApp a également été envoyé.", QMessageBox.StandardButton.Ok)
 
             self.client_saved.emit()
             self.back_to_list.emit()

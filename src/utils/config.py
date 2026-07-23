@@ -5,10 +5,26 @@ SIGB-CI
 import os
 import json
 from pathlib import Path
+from PySide6.QtGui import QFontDatabase, QFont
 
 
 class ConfigManager:
-    """Gestionnaire de configuration de l'application"""
+    """Gestionnaire de configuration de l'application et des ressources graphiques"""
+    
+    # Dictionnaire centralisé des icônes pour la gestion des visiteurs
+    ICONES = {
+        "ACCUEIL": "\uf015",         # Icône Home / Tableau de bord
+        "VISITEUR": "\uf007",        # Icône User (Profil/Enregistrement)
+        "VALIDER": "\uf00c",         # Icône Check (Sauvegarder)
+        "ANNULER": "\uf00d",         # Icône X (Fermer)
+        "STATISTIQUES": "\uf080",    # Icône Chart (Graphique)
+        "LOGS": "\uf0c9",            # Icône Bars (Menu/Audit)
+        "CADENAS": "\uf023",         # Icône Lock (Login)
+        "SAUVEGARDE": "\uf0c7",      # Icône Floppy/Save
+        "ALERTE": "\uf071",          # Icône Attention / Danger
+        "UTILISATEURS": "\uf500",    # Icône Users (Gestion des comptes)
+        "DEMANDES": "\uf46d"         # Icône Clipboard / Suivi
+    }
     
     def __init__(self, config_file=None):
         if config_file is None:
@@ -16,6 +32,8 @@ class ConfigManager:
         
         self.config_file = config_file
         self.config = {}
+        self.fontawesome_family = None  # Stockera le nom de famille de la police v7
+        
         self.defaults = {
             'company_name': 'SIGB-CI',
             'logo_path': '',
@@ -30,9 +48,9 @@ class ConfigManager:
             'whatsapp_default_number': '',
             'db_host': 'localhost',
             'db_port': 5432,
-            'db_name': 'sigb_ci',
-            'db_user': 'postgres',
-            'db_password': '',
+            'db_name': 'sigb_visiteurs',
+            'db_user': 'sigb_admin',
+            'db_password': 'Admin123!',
             'auto_backup': False,
             'backup_frequency': 'Quotidienne',
             'backup_time': '23:00',
@@ -40,6 +58,32 @@ class ConfigManager:
             'backup_keep_count': 10
         }
         self.load()
+        self._charger_font_awesome()
+    
+    def _charger_font_awesome(self):
+        """Charge silencieusement la police Font Awesome 7 stockée dans les assets"""
+        base_dir = Path(__file__).parent.parent
+        font_path = base_dir / "assets" / "Font Awesome 7 Free-Solid-900.otf"
+        
+        if font_path.exists():
+            try:
+                id_police = QFontDatabase.addApplicationFont(str(font_path))
+                familles = QFontDatabase.applicationFontFamilies(id_police)
+                if familles:
+                    self.fontawesome_family = familles[0]
+                else:
+                    print("Erreur : Impossible de lire la famille de la police Font Awesome v7.")
+            except Exception as e:
+                print(f"Erreur chargement police: {e}")
+        else:
+            # Pas d'erreur, juste un avertissement silencieux
+            pass
+
+    def get_font_awesome(self, taille=12):
+        """Retourne un objet QFont configuré avec Font Awesome 7"""
+        if self.fontawesome_family:
+            return QFont(self.fontawesome_family, taille)
+        return QFont("Arial", taille)  # Secours si le fichier est absent
     
     def load(self):
         try:
@@ -88,9 +132,9 @@ class ConfigManager:
         return {
             'host': self.get('db_host', 'localhost'),
             'port': self.get('db_port', 5432),
-            'dbname': self.get('db_name', 'sigb_ci'),
-            'user': self.get('db_user', 'postgres'),
-            'password': self.get('db_password', '')
+            'dbname': self.get('db_name', 'sigb_visiteurs'),
+            'user': self.get('db_user', 'sigb_admin'),
+            'password': self.get('db_password', 'Admin123!')
         }
     
     @property

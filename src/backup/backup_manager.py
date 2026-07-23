@@ -14,7 +14,6 @@ import logging
 from src.database.connexion import db
 from src.utils.config import AppConfig
 
-# Import du cloud storage
 try:
     from src.backup.cloud_storage import cloud_storage
     CLOUD_AVAILABLE = True
@@ -29,13 +28,11 @@ class BackupManager:
     """Gestionnaire de sauvegardes PostgreSQL"""
     
     def __init__(self):
-        # Créer une instance de AppConfig
         self.config = AppConfig()
         
         self.backup_dir = self.config.PATHS['backups']
         self.backup_dir.mkdir(parents=True, exist_ok=True)
         
-        # Sous-dossiers par type
         self.daily_dir = self.backup_dir / 'daily'
         self.weekly_dir = self.backup_dir / 'weekly'
         self.monthly_dir = self.backup_dir / 'monthly'
@@ -45,21 +42,10 @@ class BackupManager:
             d.mkdir(parents=True, exist_ok=True)
     
     def create_backup(self, backup_type: str = 'quotidienne', upload_cloud: bool = True) -> Dict[str, Any]:
-        """
-        Crée une sauvegarde de la base de données
-        
-        Args:
-            backup_type: 'quotidienne', 'hebdomadaire', 'mensuelle', 'incrementale'
-            upload_cloud: Si True, upload vers Google Drive
-        
-        Returns:
-            Dict: Résultat de la sauvegarde
-        """
         try:
             timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
             filename = f"sigb_backup_{backup_type}_{timestamp}.sql"
             
-            # Déterminer le dossier de destination
             dest_dir = {
                 'quotidienne': self.daily_dir,
                 'hebdomadaire': self.weekly_dir,
@@ -69,23 +55,31 @@ class BackupManager:
             
             filepath = dest_dir / filename
             
-            # Construire la commande pg_dump
-            db_config = self.config.DB_CONFIG  # CHANGÉ : self.config
+            # Récupérer la configuration de la base de données
+            db_config = self.config.DB_CONFIG
+            
+            print(f"📊 Sauvegarde DB avec:")
+            print(f"   Hôte: {db_config['host']}")
+            print(f"   Port: {db_config['port']}")
+            print(f"   Base: {db_config['dbname']}")
+            print(f"   Utilisateur: {db_config['user']}")
+            
+            # Utiliser la variable d'environnement PGPASSWORD
+            env = os.environ.copy()
+            env['PGPASSWORD'] = db_config['password']
+            
             cmd = [
                 'pg_dump',
                 '-h', db_config['host'],
                 '-p', str(db_config['port']),
                 '-U', db_config['user'],
                 '-d', db_config['dbname'],
-                '-F', 'p',  # Format plain text
-                '-v'        # Verbose
+                '-F', 'p',
+                '-v'
             ]
             
-            # Définir le mot de passe via variable d'environnement
-            env = os.environ.copy()
-            env['PGPASSWORD'] = db_config['password']
+            print(f"🔧 Commande: {' '.join(cmd)}")
             
-            # Exécuter la commande
             with open(filepath, 'w', encoding='utf-8') as f:
                 result = subprocess.run(
                     cmd,
@@ -98,8 +92,7 @@ class BackupManager:
             if result.returncode != 0:
                 error_msg = result.stderr
                 logger.error(f"Erreur pg_dump: {error_msg}")
-                
-                # Enregistrer l'échec
+                print(f"❌ Erreur pg_dump: {error_msg}")
                 self._save_backup_record(filename, backup_type, 0, 'echec', error_msg)
                 return {
                     'success': False,
@@ -107,10 +100,10 @@ class BackupManager:
                     'filename': filename
                 }
             
-            # Compresser le fichier
+            print(f"✅ Sauvegarde DB créée: {filepath}")
+            
             zip_path = self._compress_file(filepath)
             
-            # Supprimer le fichier SQL non compressé
             if zip_path:
                 os.remove(filepath)
                 final_path = zip_path
@@ -119,7 +112,6 @@ class BackupManager:
                 final_path = filepath
                 size = os.path.getsize(filepath)
             
-            # Enregistrer dans la base
             self._save_backup_record(filename, backup_type, size, 'succes', None)
             
             logger.info(f"✅ Sauvegarde créée: {filename} ({size} bytes)")
@@ -133,14 +125,12 @@ class BackupManager:
                 'type': backup_type
             }
             
-            # ===== UPLOAD VERS LE CLOUD =====
             if upload_cloud and CLOUD_AVAILABLE and result['success']:
                 try:
                     print(f"☁️ Upload vers Google Drive...")
                     cloud_result = cloud_storage.upload_file(final_path, filename)
                     
                     if cloud_result.get('success', False):
-                        # Mettre à jour la base avec l'info cloud
                         db.execute_query("""
                             UPDATE sauvegardes 
                             SET cloud_envoyee = TRUE 
@@ -161,6 +151,7 @@ class BackupManager:
             
         except Exception as e:
             logger.error(f"Erreur sauvegarde: {e}")
+            print(f"❌ Erreur sauvegarde: {e}")
             return {
                 'success': False,
                 'message': f'Erreur: {str(e)}',
@@ -168,7 +159,6 @@ class BackupManager:
             }
     
     def _compress_file(self, filepath: Path) -> Optional[Path]:
-        """Compresse un fichier en ZIP"""
         try:
             zip_path = filepath.with_suffix('.zip')
             with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
@@ -180,7 +170,6 @@ class BackupManager:
     
     def _save_backup_record(self, filename: str, backup_type: str, 
                            size: int, etat: str, error_msg: Optional[str]):
-        """Enregistre la sauvegarde dans la base"""
         try:
             db.execute_query("""
                 INSERT INTO sauvegardes (nom_fichier, type, taille_bytes, etat, message_erreur, date_creation)
@@ -190,7 +179,6 @@ class BackupManager:
             logger.error(f"Erreur enregistrement sauvegarde: {e}")
     
     def get_backups(self, limit: int = 50) -> List[Dict[str, Any]]:
-        """Récupère la liste des sauvegardes"""
         try:
             result = db.execute_query("""
                 SELECT id, nom_fichier, type, taille_bytes, date_creation, etat, message_erreur, cloud_envoyee
@@ -206,9 +194,7 @@ class BackupManager:
             return []
     
     def delete_backup(self, backup_id: int) -> bool:
-        """Supprime une sauvegarde de la base et du disque"""
         try:
-            # Récupérer le nom du fichier
             result = db.execute_one(
                 "SELECT nom_fichier FROM sauvegardes WHERE id = %s",
                 (backup_id,)
@@ -219,7 +205,6 @@ class BackupManager:
             
             filename = result['nom_fichier']
             
-            # Supprimer le fichier du disque
             for backup_dir in [self.daily_dir, self.weekly_dir, self.monthly_dir, self.incremental_dir]:
                 for ext in ['', '.zip']:
                     filepath = backup_dir / f"{filename}{ext}"
@@ -227,7 +212,6 @@ class BackupManager:
                         os.remove(filepath)
                         logger.info(f"Fichier supprimé: {filepath}")
             
-            # Supprimer de la base
             db.execute_query("DELETE FROM sauvegardes WHERE id = %s", (backup_id,))
             
             return True
@@ -237,9 +221,7 @@ class BackupManager:
             return False
     
     def restore_backup(self, backup_id: int) -> Dict[str, Any]:
-        """Restaure une sauvegarde"""
         try:
-            # Récupérer le nom du fichier
             result = db.execute_one(
                 "SELECT nom_fichier FROM sauvegardes WHERE id = %s",
                 (backup_id,)
@@ -250,7 +232,6 @@ class BackupManager:
             
             filename = result['nom_fichier']
             
-            # Chercher le fichier
             filepath = None
             for backup_dir in [self.daily_dir, self.weekly_dir, self.monthly_dir, self.incremental_dir]:
                 for ext in ['', '.zip']:
@@ -264,7 +245,6 @@ class BackupManager:
             if not filepath:
                 return {'success': False, 'message': 'Fichier de sauvegarde non trouvé'}
             
-            # Si c'est un ZIP, décompresser
             if filepath.suffix == '.zip':
                 import tempfile
                 temp_dir = tempfile.mkdtemp()
@@ -274,8 +254,10 @@ class BackupManager:
             else:
                 sql_file = filepath
             
-            # Restaurer
-            db_config = self.config.DB_CONFIG  # CHANGÉ : self.config
+            db_config = self.config.DB_CONFIG
+            
+            env = os.environ.copy()
+            env['PGPASSWORD'] = db_config['password']
             
             cmd = [
                 'psql',
@@ -286,9 +268,6 @@ class BackupManager:
                 '-f', str(sql_file)
             ]
             
-            env = os.environ.copy()
-            env['PGPASSWORD'] = db_config['password']
-            
             result = subprocess.run(
                 cmd,
                 stdout=subprocess.PIPE,
@@ -297,7 +276,6 @@ class BackupManager:
                 text=True
             )
             
-            # Nettoyer le dossier temporaire
             if filepath.suffix == '.zip':
                 shutil.rmtree(temp_dir)
             
@@ -307,7 +285,6 @@ class BackupManager:
                     'message': f'Erreur restauration: {result.stderr}'
                 }
             
-            # Mettre à jour la date de restauration
             db.execute_query("""
                 UPDATE sauvegardes SET date_restauration = %s WHERE id = %s
             """, (datetime.datetime.now(), backup_id))
@@ -322,5 +299,4 @@ class BackupManager:
             return {'success': False, 'message': f'Erreur: {str(e)}'}
 
 
-# Instance globale
 backup_manager = BackupManager()
