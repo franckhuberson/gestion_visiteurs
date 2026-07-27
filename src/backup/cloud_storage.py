@@ -6,6 +6,14 @@ import pickle
 from pathlib import Path
 from typing import Optional, Dict, Any
 
+# Forcer l'encodage UTF-8 pour la console Windows
+import sys
+if sys.platform == 'win32':
+    try:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    except:
+        pass
+
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
@@ -22,7 +30,7 @@ class GoogleDriveStorage:
     def __init__(self):
         self.service = None
         self.folder_id = None
-        self.creds = None  # ✅ AJOUTÉ
+        self.creds = None
         self.creds_path = Path('data/credentials.json')
         self.token_path = Path('data/token.pickle')
         
@@ -32,15 +40,15 @@ class GoogleDriveStorage:
         try:
             if not self.creds_path.exists():
                 print("=" * 60)
-                print("❌ FICHIER credentials.json MANQUANT")
+                print("[ERREUR] FICHIER credentials.json MANQUANT")
                 print("=" * 60)
-                print(f"\n📁 Le fichier doit être placé ici:")
+                print(f"\n[INFO] Le fichier doit etre place ici:")
                 print(f"   {self.creds_path.absolute()}")
-                print("\n📋 Instructions:")
+                print("\n[INFO] Instructions:")
                 print("   1. Allez sur https://console.cloud.google.com/")
-                print("   2. API et services → Identifiants")
-                print("   3. Créez un ID client OAuth 2.0 (Application de bureau)")
-                print("   4. Téléchargez la clé JSON")
+                print("   2. API et services -> Identifiants")
+                print("   3. Creez un ID client OAuth 2.0 (Application de bureau)")
+                print("   4. Telechargez la cle JSON")
                 print("   5. Renommez en credentials.json")
                 print("   6. Placez-le dans le dossier data/")
                 print("=" * 60)
@@ -51,7 +59,7 @@ class GoogleDriveStorage:
                 with open(self.token_path, 'rb') as token:
                     self.creds = pickle.load(token)
             
-            # Si les tokens sont invalides, les rafraîchir ou les recréer
+            # Si les tokens sont invalides, les rafraichir ou les recreer
             if not self.creds or not self.creds.valid:
                 if self.creds and self.creds.expired and self.creds.refresh_token:
                     self.creds.refresh(Request())
@@ -69,15 +77,15 @@ class GoogleDriveStorage:
             self.service = build('drive', 'v3', credentials=self.creds)
             self.folder_id = self.create_or_get_folder()
             
-            print("✅ Google Drive connecté avec succès (OAuth)")
+            print("[SUCCES] Google Drive connecte avec succes (OAuth)")
             return True
             
         except Exception as e:
-            print(f"❌ Erreur authentification: {e}")
+            print(f"[ERREUR] Authentification: {e}")
             return False
     
     def create_or_get_folder(self) -> Optional[str]:
-        """Crée ou récupère le dossier de sauvegarde 'SIGB-CI_Backups'"""
+        """Cree ou recupere le dossier de sauvegarde 'SIGB-CI_Backups'"""
         try:
             results = self.service.files().list(
                 q="name='SIGB-CI_Backups' and mimeType='application/vnd.google-apps.folder' and trashed=false",
@@ -87,7 +95,7 @@ class GoogleDriveStorage:
             folders = results.get('files', [])
             
             if folders:
-                print(f"📁 Dossier trouvé: SIGB-CI_Backups")
+                print(f"[INFO] Dossier trouve: SIGB-CI_Backups")
                 return folders[0]['id']
             
             file_metadata = {
@@ -100,20 +108,20 @@ class GoogleDriveStorage:
             ).execute()
             
             folder_id = folder.get('id')
-            print(f"📁 Dossier créé: SIGB-CI_Backups")
+            print(f"[INFO] Dossier cree: SIGB-CI_Backups")
             return folder_id
             
         except Exception as e:
-            print(f"❌ Erreur création dossier: {e}")
+            print(f"[ERREUR] Creation dossier: {e}")
             return None
     
     def upload_file(self, filepath: Path, filename: str) -> Dict[str, Any]:
         try:
             if not self.service:
-                return {'success': False, 'message': 'Service non authentifié'}
+                return {'success': False, 'message': 'Service non authentifie'}
             
             if not self.folder_id:
-                return {'success': False, 'message': 'Dossier non trouvé'}
+                return {'success': False, 'message': 'Dossier non trouve'}
             
             media = MediaFileUpload(
                 str(filepath),
@@ -132,11 +140,11 @@ class GoogleDriveStorage:
                 fields='id, name, webViewLink, size'
             ).execute()
             
-            print(f"✅ Fichier uploadé: {filename}")
+            print(f"[SUCCES] Fichier uploade: {filename}")
             
             return {
                 'success': True,
-                'message': 'Fichier uploadé avec succès',
+                'message': 'Fichier uploade avec succes',
                 'file_id': file.get('id'),
                 'name': file.get('name'),
                 'link': file.get('webViewLink')
@@ -144,10 +152,10 @@ class GoogleDriveStorage:
             
         except HttpError as e:
             error_msg = str(e)
-            print(f"❌ Erreur upload: {error_msg}")
+            print(f"[ERREUR] Upload: {error_msg}")
             return {'success': False, 'message': error_msg}
         except Exception as e:
-            print(f"❌ Erreur upload: {e}")
+            print(f"[ERREUR] Upload: {e}")
             return {'success': False, 'message': str(e)}
     
     def list_backups(self, limit: int = 20) -> list:
@@ -175,7 +183,7 @@ class GoogleDriveStorage:
             return backups
             
         except Exception as e:
-            print(f"❌ Erreur liste: {e}")
+            print(f"[ERREUR] Liste: {e}")
             return []
     
     def download_file(self, file_id: str, destination: Path) -> bool:
@@ -186,11 +194,11 @@ class GoogleDriveStorage:
                 downloader = request.execute()
                 f.write(downloader)
             
-            print(f"✅ Fichier téléchargé: {destination}")
+            print(f"[SUCCES] Fichier telecharge: {destination}")
             return True
             
         except Exception as e:
-            print(f"❌ Erreur téléchargement: {e}")
+            print(f"[ERREUR] Telechargement: {e}")
             return False
 
 

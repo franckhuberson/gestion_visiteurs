@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
 
 from src.database.connexion import db
 
-# Import matplotlib pour les graphiques - CORRECTION pour PySide6
+# Import matplotlib pour les graphiques
 try:
     from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
     from matplotlib.figure import Figure
@@ -34,6 +34,26 @@ except ImportError:
 class StatsPage(QWidget):
     """Page des statistiques avec graphiques"""
     
+    # Couleurs harmonisées avec le design SIGB-CI
+    COLORS = {
+        'primary': '#2563EB',
+        'primary_light': '#3B82F6',
+        'primary_dark': '#1D4ED8',
+        'success': '#22C55E',
+        'warning': '#F59E0B',
+        'danger': '#EF4444',
+        'info': '#3B82F6',
+        'text': '#111827',
+        'text_secondary': '#6B7280',
+        'text_light': '#9CA3AF',
+        'border': '#E5E7EB',
+        'bg': '#F5F7FA',
+        'white': '#FFFFFF',
+        'card_bg': '#FFFFFF',
+        'shadow': 'rgba(15, 23, 42, 0.08)',
+        'shadow_hover': 'rgba(15, 23, 42, 0.15)',
+    }
+    
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setup_ui()
@@ -43,98 +63,165 @@ class StatsPage(QWidget):
         QTimer.singleShot(100, self.load_stats)
     
     def apply_styles(self):
-        self.setStyleSheet("""
-            QWidget#statsContainer {
-                background: #F8FAFC;
+        """Applique les styles CSS - Style SIGB-CI"""
+        self.setStyleSheet(f"""
+            QWidget#statsContainer {{
+                background: transparent;
+            }}
+            
+            /* En-tête */
+            QFrame#header {{
+                background: {self.COLORS['white']};
+                border-bottom: 1px solid {self.COLORS['border']};
+                padding: 16px 32px;
+            }}
+            
+            QLabel#sectionTitle {{
+                font-size: 24px;
+                font-weight: 700;
+                color: {self.COLORS['text']};
+                background: transparent;
+                letter-spacing: -0.3px;
+            }}
+            QLabel#sectionSubtitle {{
+                font-size: 14px;
+                font-weight: 400;
+                color: {self.COLORS['text_secondary']};
+                background: transparent;
+            }}
+            
+            /* Cartes KPI */
+            QFrame#kpiCard {{
+                background: {self.COLORS['white']};
                 border-radius: 16px;
-            }
+                border: 1px solid {self.COLORS['border']};
+                min-height: 90px;
+                padding: 4px;
+            }}
+            QFrame#kpiCard:hover {{
+                border-color: {self.COLORS['primary']};
+                box-shadow: 0 4px 20px {self.COLORS['shadow']};
+            }}
             
-            QFrame#kpiCard {
-                background: white;
-                border-radius: 14px;
-                border: 1px solid #E2E8F0;
-                min-height: 80px;
-            }
-            
-            QLabel#kpiValue {
+            QLabel#kpiValue {{
                 font-size: 28px;
                 font-weight: 700;
-                color: #0F172A;
-            }
-            
-            QLabel#kpiLabel {
+                color: {self.COLORS['text']};
+                background: transparent;
+                letter-spacing: -0.5px;
+            }}
+            QLabel#kpiLabel {{
                 font-size: 13px;
-                color: #64748B;
-            }
-            
-            QLabel#kpiIcon {
+                font-weight: 500;
+                color: {self.COLORS['text_secondary']};
+                background: transparent;
+            }}
+            QLabel#kpiIcon {{
                 font-size: 28px;
                 background: transparent;
-            }
+            }}
             
-            QFrame#chartCard {
-                background: white;
-                border-radius: 14px;
-                border: 1px solid #E2E8F0;
+            /* Cartes graphiques */
+            QFrame#chartCard {{
+                background: {self.COLORS['white']};
+                border-radius: 16px;
+                border: 1px solid {self.COLORS['border']};
                 padding: 16px;
-            }
+            }}
             
-            QLabel#chartTitle {
+            QLabel#chartTitle {{
                 font-size: 16px;
                 font-weight: 600;
-                color: #0F172A;
+                color: {self.COLORS['text']};
                 padding: 8px 0;
-            }
+                background: transparent;
+            }}
             
-            QComboBox {
-                border: 2px solid #E2E8F0;
-                border-radius: 10px;
+            /* ComboBox */
+            QComboBox {{
+                border: 2px solid {self.COLORS['border']};
+                border-radius: 12px;
                 padding: 8px 14px;
                 font-size: 13px;
-                min-height: 36px;
-                background: #FFFFFF;
-                color: #0F172A;
-            }
-            QComboBox:hover { border-color: #94A3B8; }
-            QComboBox:focus { border-color: #4F46E5; }
-            QComboBox::drop-down { border: none; width: 30px; }
-            QComboBox::down-arrow {
+                min-height: 38px;
+                background: {self.COLORS['white']};
+                color: {self.COLORS['text']};
+                font-family: 'Segoe UI', Inter, sans-serif;
+            }}
+            QComboBox:hover {{
+                border-color: {self.COLORS['primary_light']};
+            }}
+            QComboBox:focus {{
+                border-color: {self.COLORS['primary']};
+            }}
+            QComboBox::drop-down {{
+                border: none;
+                width: 30px;
+            }}
+            QComboBox::down-arrow {{
                 image: none;
                 border-left: 5px solid transparent;
                 border-right: 5px solid transparent;
-                border-top: 6px solid #64748B;
+                border-top: 6px solid {self.COLORS['text_secondary']};
                 margin-right: 10px;
-            }
-            QComboBox QAbstractItemView {
-                background: #FFFFFF;
-                border: 1px solid #E2E8F0;
-                border-radius: 8px;
+            }}
+            QComboBox QAbstractItemView {{
+                background: {self.COLORS['white']};
+                border: 1px solid {self.COLORS['border']};
+                border-radius: 12px;
                 padding: 4px;
-            }
-            QComboBox QAbstractItemView::item {
+            }}
+            QComboBox QAbstractItemView::item {{
                 padding: 8px 12px;
                 border-radius: 6px;
-                color: #0F172A;
-            }
-            QComboBox QAbstractItemView::item:hover { background: #F1F5F9; }
-            QComboBox QAbstractItemView::item:selected {
+                color: {self.COLORS['text']};
+            }}
+            QComboBox QAbstractItemView::item:hover {{
+                background: #F1F5F9;
+            }}
+            QComboBox QAbstractItemView::item:selected {{
                 background: #EEF2FF;
-                color: #4F46E5;
-            }
+                color: {self.COLORS['primary']};
+            }}
             
-            QPushButton#refreshBtn {
-                background: #4F46E5;
+            /* Bouton Rafraîchir */
+            QPushButton#refreshBtn {{
+                background: {self.COLORS['primary']};
                 color: white;
                 border: none;
-                border-radius: 10px;
-                padding: 8px 18px;
+                border-radius: 12px;
+                padding: 8px 20px;
                 font-weight: 600;
-                font-size: 13px;
-                min-height: 36px;
-            }
-            QPushButton#refreshBtn:hover { background: #4338CA; }
+                font-size: 14px;
+                min-height: 38px;
+                font-family: 'Segoe UI', Inter, sans-serif;
+            }}
+            QPushButton#refreshBtn:hover {{
+                background: {self.COLORS['primary_light']};
+                box-shadow: 0 2px 10px rgba(37, 99, 235, 0.3);
+            }}
             
-            QScrollArea { border: none; background: transparent; }
+            /* Scroll Area */
+            QScrollArea {{
+                border: none;
+                background: transparent;
+            }}
+            QScrollBar:vertical {{
+                background: #F1F5F9;
+                width: 8px;
+                border-radius: 4px;
+            }}
+            QScrollBar::handle:vertical {{
+                background: #CBD5E1;
+                border-radius: 4px;
+                min-height: 30px;
+            }}
+            QScrollBar::handle:vertical:hover {{
+                background: #94A3B8;
+            }}
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+                height: 0px;
+            }}
         """)
     
     def setup_ui(self):
@@ -144,22 +231,21 @@ class StatsPage(QWidget):
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
         
-        # En-tête
+        # === EN-TÊTE ===
         header = QFrame()
-        header.setStyleSheet("background: white; border-bottom: 1px solid #E2E8F0; padding: 12px 24px;")
+        header.setObjectName("header")
         header_layout = QHBoxLayout(header)
-        header_layout.setContentsMargins(0, 0, 0, 0)
+        header_layout.setContentsMargins(32, 16, 32, 16)
         
         header_left = QVBoxLayout()
         header_left.setSpacing(2)
         
         title = QLabel("📊 Statistiques")
         title.setObjectName("sectionTitle")
-        title.setStyleSheet("font-size: 22px; font-weight: 700; color: #0F172A;")
         header_left.addWidget(title)
         
         subtitle = QLabel("Analyse des données")
-        subtitle.setStyleSheet("font-size: 14px; color: #64748B;")
+        subtitle.setObjectName("sectionSubtitle")
         header_left.addWidget(subtitle)
         
         header_layout.addLayout(header_left)
@@ -170,7 +256,7 @@ class StatsPage(QWidget):
         period_layout.setSpacing(8)
         
         lbl_period = QLabel("Période:")
-        lbl_period.setStyleSheet("font-weight: 600; color: #334155;")
+        lbl_period.setStyleSheet(f"font-weight: 600; color: {self.COLORS['text']}; background: transparent;")
         period_layout.addWidget(lbl_period)
         
         self.combo_period = QComboBox()
@@ -183,33 +269,38 @@ class StatsPage(QWidget):
         
         main_layout.addWidget(header)
         
-        # Zone scrollable
+        # === ZONE SCROLLABLE ===
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         
         scroll_content = QWidget()
+        scroll_content.setStyleSheet("background: transparent;")
         scroll_layout = QVBoxLayout(scroll_content)
-        scroll_layout.setSpacing(16)
-        scroll_layout.setContentsMargins(24, 20, 24, 20)
+        scroll_layout.setSpacing(20)
+        scroll_layout.setContentsMargins(32, 24, 32, 32)
+        scroll_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         
-        # === LIGNE DES KPI ===
-        kpi_grid = QGridLayout()
-        kpi_grid.setSpacing(12)
+        # === LIGNE DES KPI - ALIGNÉS SUR 4 COLONNES ===
+        kpi_layout = QHBoxLayout()
+        kpi_layout.setSpacing(16)
+        kpi_layout.setContentsMargins(0, 0, 0, 0)
         
         self.kpi_cards = []
         kpis = [
-            ("👥", "Clients", "0", "#4F46E5"),
-            ("📋", "Demandes", "0", "#7C3AED"),
-            ("✅", "Traités", "0", "#10B981"),
-            ("⏳", "En attente", "0", "#F59E0B")
+            ("👥", "Clients", "0", self.COLORS['primary']),
+            ("📋", "Demandes", "0", self.COLORS['info']),
+            ("✅", "Traités", "0", self.COLORS['success']),
+            ("⏳", "En attente", "0", self.COLORS['warning'])
         ]
         
         for i, (icon, label, value, color) in enumerate(kpis):
             card = self.create_kpi_card(icon, label, value, color)
             self.kpi_cards.append(card)
-            kpi_grid.addWidget(card, i // 2, i % 2)
+            kpi_layout.addWidget(card)
         
-        scroll_layout.addLayout(kpi_grid)
+        scroll_layout.addLayout(kpi_layout)
         
         # === GRAPHIQUES ===
         if HAS_MATPLOTLIB:
@@ -225,7 +316,14 @@ class StatsPage(QWidget):
         else:
             # Message si matplotlib non installé
             msg = QLabel("⚠️ Matplotlib non installé. Les graphiques ne sont pas disponibles.\nInstallez avec: pip install matplotlib")
-            msg.setStyleSheet("color: #EF4444; font-size: 14px; padding: 20px; background: #FEF2F2; border-radius: 10px;")
+            msg.setStyleSheet(f"""
+                color: {self.COLORS['danger']}; 
+                font-size: 14px; 
+                padding: 20px; 
+                background: #FEF2F2; 
+                border-radius: 12px; 
+                border: 1px solid {self.COLORS['danger']};
+            """)
             msg.setAlignment(Qt.AlignmentFlag.AlignCenter)
             scroll_layout.addWidget(msg)
         
@@ -236,15 +334,30 @@ class StatsPage(QWidget):
         """Crée une carte KPI"""
         card = QFrame()
         card.setObjectName("kpiCard")
+        card.setMinimumWidth(180)
+        
         layout = QHBoxLayout(card)
         layout.setContentsMargins(16, 12, 16, 12)
         layout.setSpacing(12)
         
+        # Icône avec fond coloré
+        icon_container = QFrame()
+        icon_container.setFixedSize(48, 48)
+        icon_container.setStyleSheet(f"""
+            background: {color}15;
+            border-radius: 12px;
+        """)
+        icon_layout = QVBoxLayout(icon_container)
+        icon_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        
         icon_label = QLabel(icon)
         icon_label.setObjectName("kpiIcon")
-        icon_label.setStyleSheet(f"background: {color}15; padding: 10px; border-radius: 10px; font-size: 24px;")
-        layout.addWidget(icon_label)
+        icon_label.setStyleSheet(f"font-size: 22px; background: transparent;")
+        icon_layout.addWidget(icon_label)
         
+        layout.addWidget(icon_container)
+        
+        # Texte
         text_layout = QVBoxLayout()
         text_layout.setSpacing(0)
         
@@ -261,7 +374,6 @@ class StatsPage(QWidget):
         
         # Stocker les références pour mise à jour
         card.value_label = value_label
-        card.icon_label = icon_label
         
         return card
     
@@ -294,7 +406,6 @@ class StatsPage(QWidget):
     
     def load_stats(self):
         """Charge toutes les statistiques"""
-        # Récupérer la période sélectionnée
         period_text = self.combo_period.currentText()
         days = {
             "7 jours": 7,
@@ -351,7 +462,6 @@ class StatsPage(QWidget):
             if not hasattr(self, 'chart1_figure') or not self.chart1_figure:
                 return
             
-            # Récupérer les données
             data = db.execute_query("""
                 SELECT 
                     DATE(date_creation) as date,
@@ -364,7 +474,6 @@ class StatsPage(QWidget):
             """, (days,))
             
             if not data:
-                # Afficher un message si pas de données
                 fig = self.chart1_figure.figure
                 ax = self.chart1_figure.ax
                 ax.clear()
@@ -382,12 +491,11 @@ class StatsPage(QWidget):
             ax = self.chart1_figure.ax
             ax.clear()
             
-            # Barres
             x = range(len(dates))
             width = 0.35
             
-            ax.bar([i - width/2 for i in x], total, width, label='Total demandes', color='#4F46E5', alpha=0.8)
-            ax.bar([i + width/2 for i in x], traites, width, label='Traitées', color='#10B981', alpha=0.8)
+            ax.bar([i - width/2 for i in x], total, width, label='Total demandes', color='#2563EB', alpha=0.8)
+            ax.bar([i + width/2 for i in x], traites, width, label='Traitées', color='#22C55E', alpha=0.8)
             
             ax.set_xlabel('Date', fontsize=10)
             ax.set_ylabel('Nombre', fontsize=10)
@@ -401,7 +509,6 @@ class StatsPage(QWidget):
             
         except Exception as e:
             print(f"Erreur graphique évolution: {e}")
-            # Afficher un message d'erreur dans le graphique
             try:
                 fig = self.chart1_figure.figure
                 ax = self.chart1_figure.ax
@@ -439,8 +546,7 @@ class StatsPage(QWidget):
             labels = [d['type_demande'] for d in data]
             sizes = [d['total'] for d in data]
             
-            # Palette de couleurs pour les nouveaux types
-            colors = ['#4F46E5', '#7C3AED', '#F59E0B', '#10B981', '#EF4444', 
+            colors = ['#2563EB', '#3B82F6', '#F59E0B', '#22C55E', '#EF4444', 
                       '#06B6D4', '#8B5CF6', '#EC4899', '#14B8A6']
             
             fig = self.chart2_figure.figure

@@ -26,7 +26,7 @@ def main():
         wizard = SetupWizard()
         result = wizard.exec()
         
-        if result == QWizard.Accepted:
+        if result == QWizard.accepted:
             # Configuration réussie, lancer la connexion
             window = LoginWindow()
             window.show()

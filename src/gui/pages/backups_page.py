@@ -1,6 +1,6 @@
 """
 Page Sauvegardes - Gestion des sauvegardes
-SIGB-CI Gestion des Clients
+SIGB-CI Gestion des Clients - Design moderne
 """
 import os
 import sys
@@ -13,10 +13,10 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout,
     QLabel, QPushButton, QFrame, QMessageBox,
     QScrollArea, QGroupBox, QListWidget, QListWidgetItem,
-    QProgressBar, QFileDialog, QApplication
+    QProgressBar, QApplication, QSizePolicy,
 )
-from PySide6.QtCore import Qt, QTimer, QEventLoop
-from PySide6.QtGui import QColor, QDesktopServices
+from PySide6.QtCore import QSize, Qt, QTimer, QEventLoop
+from PySide6.QtGui import QColor, QDesktopServices, QFont, QPalette
 from PySide6.QtCore import QUrl
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
@@ -28,7 +28,30 @@ from src.backup.cloud_storage import cloud_storage
 
 
 class BackupsPage(QWidget):
-    """Page Sauvegardes"""
+    """Page Sauvegardes - Design moderne"""
+    
+    # Couleurs harmonisées avec le design SIGB-CI
+    COLORS = {
+        'primary': '#2563EB',
+        'primary_light': '#3B82F6',
+        'primary_dark': '#1D4ED8',
+        'primary_gradient': 'qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #2563EB, stop:1 #3B82F6)',
+        'success': '#22C55E',
+        'success_hover': '#16A34A',
+        'warning': '#F59E0B',
+        'warning_hover': '#D97706',
+        'danger': '#EF4444',
+        'danger_hover': '#DC2626',
+        'info': '#3B82F6',
+        'text': '#111827',
+        'text_secondary': '#6B7280',
+        'text_light': '#9CA3AF',
+        'border': '#E5E7EB',
+        'bg': '#F5F7FA',
+        'white': '#FFFFFF',
+        'card_bg': '#FFFFFF',
+        'shadow': 'rgba(15, 23, 42, 0.08)',
+    }
     
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -50,180 +73,264 @@ class BackupsPage(QWidget):
         self.load_backups()
     
     def apply_styles(self):
-        self.setStyleSheet("""
-            QWidget#backupsContainer {
-                background: #F8FAFC;
-                border-radius: 16px;
-            }
+        """Applique les styles CSS - Design moderne (sans box-shadow)"""
+        self.setStyleSheet(f"""
+            QWidget#backupsContainer {{
+                background: transparent;
+            }}
             
-            QLabel#sectionTitle {
-                font-size: 22px;
+            /* En-tête */
+            QFrame#header {{
+                background: {self.COLORS['white']};
+                border-bottom: 1px solid {self.COLORS['border']};
+                padding: 16px 32px;
+                border-radius: 0px;
+            }}
+            
+            QLabel#sectionTitle {{
+                font-size: 24px;
                 font-weight: 700;
-                color: #0F172A;
-            }
-            QLabel#sectionSubtitle {
+                color: {self.COLORS['text']};
+                background: transparent;
+                letter-spacing: -0.3px;
+            }}
+            QLabel#sectionSubtitle {{
                 font-size: 14px;
-                color: #64748B;
-            }
+                font-weight: 400;
+                color: {self.COLORS['text_secondary']};
+                background: transparent;
+            }}
             
-            QGroupBox {
+            /* GroupBox */
+            QGroupBox {{
                 font-weight: 600;
-                color: #0F172A;
-                border: 1px solid #E2E8F0;
-                border-radius: 12px;
-                padding-top: 16px;
+                color: {self.COLORS['text']};
+                border: 1px solid {self.COLORS['border']};
+                border-radius: 16px;
+                padding-top: 20px;
                 margin-top: 8px;
-                background: #FFFFFF;
-            }
-            QGroupBox::title {
+                background: {self.COLORS['card_bg']};
+            }}
+            QGroupBox::title {{
                 subcontrol-origin: margin;
-                left: 16px;
-                padding: 0 10px;
-                background: #FFFFFF;
-            }
+                left: 20px;
+                padding: 0 12px;
+                background: {self.COLORS['card_bg']};
+                font-size: 16px;
+                color: {self.COLORS['text']};
+            }}
             
-            QPushButton#backupBtn {
-                background: #4F46E5;
+            /* === BOUTONS AVEC COULEURS === */
+            
+            /* Bouton Exporter en local - Primaire */
+            QPushButton#backupBtn {{
+                background: {self.COLORS['primary_gradient']};
                 color: white;
                 border: none;
                 border-radius: 12px;
-                padding: 16px 32px;
-                font-size: 16px;
-                font-weight: 700;
-                min-height: 56px;
-            }
-            QPushButton#backupBtn:hover {
-                background: #4338CA;
-            }
-            QPushButton#backupBtn:disabled {
-                background: #94A3B8;
-            }
+                padding: 14px 28px;
+                font-size: 15px;
+                font-weight: 600;
+                min-height: 48px;
+                font-family: 'Segoe UI', Inter, sans-serif;
+            }}
+            QPushButton#backupBtn:hover {{
+                background: {self.COLORS['primary_light']};
+            }}
+            QPushButton#backupBtn:pressed {{
+                background: {self.COLORS['primary_dark']};
+            }}
+            QPushButton#backupBtn:disabled {{
+                background: {self.COLORS['text_light']};
+            }}
             
-            QPushButton#cloudBtn {
-                background: #F59E0B;
+            /* Bouton Cloud - Orange */
+            QPushButton#cloudBtn {{
+                background: {self.COLORS['warning']};
                 color: white;
                 border: none;
                 border-radius: 12px;
-                padding: 16px 32px;
-                font-size: 16px;
-                font-weight: 700;
-                min-height: 56px;
-            }
-            QPushButton#cloudBtn:hover {
-                background: #D97706;
-            }
-            QPushButton#cloudBtn:disabled {
-                background: #94A3B8;
-            }
+                padding: 14px 28px;
+                font-size: 15px;
+                font-weight: 600;
+                min-height: 48px;
+                font-family: 'Segoe UI', Inter, sans-serif;
+            }}
+            QPushButton#cloudBtn:hover {{
+                background: {self.COLORS['warning_hover']};
+            }}
+            QPushButton#cloudBtn:pressed {{
+                background: #B45309;
+            }}
+            QPushButton#cloudBtn:disabled {{
+                background: {self.COLORS['text_light']};
+            }}
             
-            QPushButton#viewBtn {
-                background: #10B981;
+            /* Bouton Ouvrir - Succès */
+            QPushButton#viewBtn {{
+                background: {self.COLORS['success']};
                 color: white;
                 border: none;
                 border-radius: 12px;
-                padding: 16px 32px;
-                font-size: 16px;
-                font-weight: 700;
-                min-height: 56px;
-            }
-            QPushButton#viewBtn:hover {
-                background: #059669;
-            }
+                padding: 14px 28px;
+                font-size: 15px;
+                font-weight: 600;
+                min-height: 48px;
+                font-family: 'Segoe UI', Inter, sans-serif;
+            }}
+            QPushButton#viewBtn:hover {{
+                background: {self.COLORS['success_hover']};
+            }}
+            QPushButton#viewBtn:pressed {{
+                background: #15803D;
+            }}
             
-            QPushButton#deleteBtn {
-                background: #EF4444;
-                color: white;
+            /* Bouton Supprimer - Danger */
+            QPushButton#deleteBtn {{
+                background: {self.COLORS['danger']};
+                color: black;
                 border: none;
                 border-radius: 8px;
                 padding: 6px 16px;
                 font-size: 13px;
                 font-weight: 600;
                 min-height: 34px;
-            }
-            QPushButton#deleteBtn:hover {
-                background: #DC2626;
-            }
+                font-family: 'Segoe UI', Inter, sans-serif;
+            }}
+            QPushButton#deleteBtn:hover {{
+                background: {self.COLORS['danger_hover']};
+            }}
+            QPushButton#deleteBtn:pressed {{
+                background: #B91C1C;
+            }}
             
-            QListWidget {
-                background: white;
-                border: 1px solid #E2E8F0;
+            /* Liste des sauvegardes */
+            QListWidget {{
+                background: {self.COLORS['white']};
+                border: 1px solid {self.COLORS['border']};
                 border-radius: 12px;
                 padding: 8px;
                 min-height: 200px;
-            }
-            QListWidget::item {
+            }}
+            QListWidget::item {{
                 padding: 12px 16px;
                 border-radius: 8px;
                 border-bottom: 1px solid #F1F5F9;
-            }
-            QListWidget::item:hover {
+                margin: 2px 0;
+            }}
+            QListWidget::item:hover {{
                 background: #F1F5F9;
-            }
-            QListWidget::item:selected {
+            }}
+            QListWidget::item:selected {{
                 background: #EEF2FF;
-            }
+                border-left: 3px solid {self.COLORS['primary']};
+            }}
             
-            QProgressBar {
+            /* Progress Bar */
+            QProgressBar {{
                 border: none;
                 border-radius: 8px;
                 background: #F1F5F9;
-                height: 10px;
+                height: 12px;
                 text-align: center;
-            }
-            QProgressBar::chunk {
-                background: #4F46E5;
+            }}
+            QProgressBar::chunk {{
+                background: {self.COLORS['primary_gradient']};
                 border-radius: 8px;
-            }
+            }}
             
-            QScrollArea {
+            /* Scroll Area */
+            QScrollArea {{
                 border: none;
                 background: transparent;
-            }
-            QScrollBar:vertical {
-                width: 6px;
-                background: transparent;
-                border-radius: 3px;
-            }
-            QScrollBar::handle:vertical {
+            }}
+            QScrollBar:vertical {{
+                background: #F1F5F9;
+                width: 8px;
+                border-radius: 4px;
+            }}
+            QScrollBar::handle:vertical {{
                 background: #CBD5E1;
-                border-radius: 3px;
+                border-radius: 4px;
                 min-height: 30px;
-            }
-            QScrollBar::handle:vertical:hover {
+            }}
+            QScrollBar::handle:vertical:hover {{
                 background: #94A3B8;
-            }
+            }}
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+                height: 0px;
+            }}
             
-            QFrame#statusFrame {
+            /* Status Frame */
+            QFrame#statusFrame {{
                 background: #F1F5F9;
                 border-radius: 10px;
                 padding: 10px 16px;
                 margin-top: 8px;
-            }
-            QLabel#statusLabel {
+            }}
+            QLabel#statusLabel {{
                 font-size: 13px;
                 font-weight: 500;
-            }
-            QLabel#statusLabel[status="success"] {
-                color: #10B981;
-            }
-            QLabel#statusLabel[status="error"] {
-                color: #EF4444;
-            }
-            QLabel#statusLabel[status="info"] {
-                color: #F59E0B;
-            }
+                background: transparent;
+            }}
+            QLabel#statusLabel[status="success"] {{
+                color: {self.COLORS['success']};
+            }}
+            QLabel#statusLabel[status="error"] {{
+                color: {self.COLORS['danger']};
+            }}
+            QLabel#statusLabel[status="info"] {{
+                color: {self.COLORS['warning']};
+            }}
             
-            QFrame#progressContainer {
-                background: white;
-                border-radius: 10px;
-                padding: 16px;
+            /* Progress Container */
+            QFrame#progressContainer {{
+                background: {self.COLORS['white']};
+                border-radius: 12px;
+                padding: 16px 20px;
                 margin-top: 8px;
-                border: 1px solid #E2E8F0;
-            }
-            QLabel#progressLabel {
-                font-size: 13px;
-                color: #334155;
-            }
+                border: 1px solid {self.COLORS['border']};
+            }}
+            QLabel#progressLabel {{
+                font-size: 14px;
+                color: {self.COLORS['text']};
+                font-weight: 500;
+                background: transparent;
+            }}
+            
+            /* Badge */
+            QLabel#badge {{
+                background: #EEF2FF;
+                color: {self.COLORS['primary']};
+                border-radius: 20px;
+                padding: 2px 12px;
+                font-size: 11px;
+                font-weight: 600;
+            }}
+            
+            /* === STYLE POUR LES MESSAGEBOX === */
+            QMessageBox {{
+                background-color: {self.COLORS['white']};
+            }}
+            QMessageBox QLabel {{
+                color: {self.COLORS['text']};
+                background-color: {self.COLORS['white']};
+            }}
+            QMessageBox QPushButton {{
+                background-color: {self.COLORS['primary']};
+                color: white;
+                border: none;
+                border-radius: 8px;
+                padding: 8px 20px;
+                font-weight: 600;
+                min-height: 32px;
+            }}
+            QMessageBox QPushButton:hover {{
+                background-color: {self.COLORS['primary_light']};
+            }}
+            QMessageBox QPushButton:pressed {{
+                background-color: {self.COLORS['primary_dark']};
+            }}
         """)
     
     def setup_ui(self):
@@ -232,10 +339,11 @@ class BackupsPage(QWidget):
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
         
+        # === EN-TÊTE ===
         header = QFrame()
-        header.setStyleSheet("background: white; border-bottom: 1px solid #E2E8F0; padding: 16px 24px;")
+        header.setObjectName("header")
         header_layout = QHBoxLayout(header)
-        header_layout.setContentsMargins(0, 0, 0, 0)
+        header_layout.setContentsMargins(32, 16, 32, 16)
         
         header_left = QVBoxLayout()
         header_left.setSpacing(2)
@@ -253,6 +361,7 @@ class BackupsPage(QWidget):
         
         main_layout.addWidget(header)
         
+        # === CONTENU SCROLLABLE ===
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setStyleSheet("border: none; background: transparent;")
@@ -260,13 +369,14 @@ class BackupsPage(QWidget):
         scroll_widget = QWidget()
         scroll_widget.setStyleSheet("background: transparent;")
         scroll_layout = QVBoxLayout(scroll_widget)
-        scroll_layout.setSpacing(16)
-        scroll_layout.setContentsMargins(30, 20, 30, 30)
+        scroll_layout.setSpacing(24)
+        scroll_layout.setContentsMargins(32, 24, 32, 32)
         scroll_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         
+        # === GROUPBOX ACTIONS ===
         group_actions = QGroupBox("📦 Actions")
         actions_layout = QHBoxLayout(group_actions)
-        actions_layout.setContentsMargins(20, 16, 20, 20)
+        actions_layout.setContentsMargins(24, 20, 24, 20)
         actions_layout.setSpacing(16)
         
         self.btn_backup = QPushButton("📦 Exporter en local")
@@ -287,10 +397,11 @@ class BackupsPage(QWidget):
         actions_layout.addStretch()
         scroll_layout.addWidget(group_actions)
         
+        # === PROGRESS CONTAINER ===
         self.progress_container = QFrame()
         self.progress_container.setObjectName("progressContainer")
         progress_layout = QVBoxLayout(self.progress_container)
-        progress_layout.setSpacing(8)
+        progress_layout.setSpacing(10)
         
         self.progress_label = QLabel("🔄 En attente...")
         self.progress_label.setObjectName("progressLabel")
@@ -305,15 +416,17 @@ class BackupsPage(QWidget):
         self.progress_container.setVisible(False)
         scroll_layout.addWidget(self.progress_container)
         
+        # === GROUPBOX LISTE DES SAUVEGARDES ===
         group_list = QGroupBox("📋 Sauvegardes existantes")
         list_layout = QVBoxLayout(group_list)
-        list_layout.setContentsMargins(16, 12, 16, 16)
-        list_layout.setSpacing(8)
+        list_layout.setContentsMargins(20, 16, 20, 20)
+        list_layout.setSpacing(12)
         
         self.backup_list = QListWidget()
         self.backup_list.setMinimumHeight(200)
         list_layout.addWidget(self.backup_list)
         
+        # Status
         status_frame = QFrame()
         status_frame.setObjectName("statusFrame")
         status_layout = QHBoxLayout(status_frame)
@@ -487,7 +600,7 @@ class BackupsPage(QWidget):
             current = 0
             
             if total_clients > 0:
-                for row in demandes_with_photos:
+                for row in demandes_with_photos: # type: ignore
                     client_id = row['visiteur_id']
                     current += 1
                     progress = 50 + int((current / total_clients) * 40)
@@ -572,7 +685,6 @@ class BackupsPage(QWidget):
         QApplication.processEvents()
         
         try:
-            # Étape 1: Sauvegarde de la base de données
             self.update_progress(10, "💾 Sauvegarde de la base de données...")
             
             db_backup_result = backup_manager.create_backup(backup_type='quotidienne', upload_cloud=False)
@@ -610,7 +722,6 @@ class BackupsPage(QWidget):
             
             self.update_progress(70, f"📸 {photos_copied} photos copiées")
             
-            # Copier la sauvegarde DB dans le dossier temporaire
             shutil.copy2(db_backup_path, temp_dir / os.path.basename(db_backup_path))
             
             self.update_progress(80, "📦 Compression des fichiers...")
@@ -642,7 +753,7 @@ class BackupsPage(QWidget):
                     QMessageBox.StandardButton.Ok
                 )
             else:
-                raise Exception(cloud_result.get('message', 'Erreur lors de l\'upload'))
+                raise Exception(cloud_result.get('message', "Erreur lors de l'upload"))
             
             shutil.rmtree(temp_dir)
             
@@ -687,6 +798,7 @@ class BackupsPage(QWidget):
         
         try:
             backups = []
+            
             for item in self.backup_dir.iterdir():
                 if item.is_dir() and item.name.startswith('backup_'):
                     info_file = item / 'info.txt'
@@ -728,32 +840,82 @@ class BackupsPage(QWidget):
                 return
             
             for backup in backups:
-                item_widget = QWidget()
+                item_widget = QFrame()
+                item_widget.setStyleSheet(f"""
+                    QFrame {{
+                        background: {self.COLORS['white']};
+                        border-radius: 8px;
+                        padding: 4px;
+                    }}
+                    QFrame:hover {{
+                        background: #F1F5F9;
+                    }}
+                """)
+                
                 item_layout = QHBoxLayout(item_widget)
-                item_layout.setContentsMargins(8, 4, 8, 4)
+                item_layout.setContentsMargins(12, 8, 12, 8)
                 item_layout.setSpacing(12)
                 
+                # Info
                 info_layout = QVBoxLayout()
                 info_layout.setSpacing(2)
                 
                 name_label = QLabel(f"📁 {backup['name']}")
-                name_label.setStyleSheet("font-weight: 600; color: #0F172A; font-size: 14px;")
+                name_label.setStyleSheet(f"""
+                    font-weight: 600; 
+                    color: {self.COLORS['text']}; 
+                    font-size: 14px; 
+                    background: transparent;
+                """)
                 info_layout.addWidget(name_label)
                 
-                detail_label = QLabel(f"📅 {backup['date']}  •  📊 {backup['demandes']} demandes  •  📸 {backup['photos']} photos")
-                detail_label.setStyleSheet("color: #64748B; font-size: 12px;")
-                info_layout.addWidget(detail_label)
+                # Détails avec badges
+                details_layout = QHBoxLayout()
+                details_layout.setSpacing(12)
+                
+                date_label = QLabel(f"📅 {backup['date']}")
+                date_label.setStyleSheet(f"color: {self.COLORS['text_secondary']}; font-size: 12px; background: transparent;")
+                details_layout.addWidget(date_label)
+                
+                badge1 = QLabel(f"📊 {backup['demandes']}")
+                badge1.setObjectName("badge")
+                badge1.setStyleSheet(f"""
+                    background: #EEF2FF;
+                    color: {self.COLORS['primary']};
+                    border-radius: 20px;
+                    padding: 2px 12px;
+                    font-size: 11px;
+                    font-weight: 600;
+                """)
+                details_layout.addWidget(badge1)
+                
+                badge2 = QLabel(f"📸 {backup['photos']}")
+                badge2.setObjectName("badge")
+                badge2.setStyleSheet(f"""
+                    background: #DCFCE7;
+                    color: {self.COLORS['success']};
+                    border-radius: 20px;
+                    padding: 2px 12px;
+                    font-size: 11px;
+                    font-weight: 600;
+                """)
+                details_layout.addWidget(badge2)
+                
+                details_layout.addStretch()
+                info_layout.addLayout(details_layout)
                 
                 item_layout.addLayout(info_layout)
                 item_layout.addStretch()
                 
-                btn_delete = QPushButton("🗑️ Supprimer")
+                btn_delete = QPushButton("🗑️")
                 btn_delete.setObjectName("deleteBtn")
+                btn_delete.setFixedSize(36, 36)
+                btn_delete.setToolTip("Supprimer cette sauvegarde")
                 btn_delete.clicked.connect(lambda checked, p=backup['path']: self.delete_backup(p))
                 item_layout.addWidget(btn_delete)
                 
                 list_item = QListWidgetItem()
-                list_item.setSizeHint(item_widget.sizeHint())
+                list_item.setSizeHint(QSize(0, 60))
                 
                 self.backup_list.addItem(list_item)
                 self.backup_list.setItemWidget(list_item, item_widget)

@@ -1,15 +1,24 @@
 """
 Gestionnaire de sauvegardes - SIGB-CI
-Sauvegarde manuelle et automatique de la base de données
+Sauvegarde manuelle et automatique de la base de donnees
 """
 import os
 import subprocess
 import datetime
 import shutil
 import zipfile
+import tempfile
 from pathlib import Path
 from typing import Optional, Dict, Any, List
 import logging
+
+# Forcer l'encodage UTF-8 pour la console Windows
+import sys
+if sys.platform == 'win32':
+    try:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    except:
+        pass
 
 from src.database.connexion import db
 from src.utils.config import AppConfig
@@ -19,7 +28,7 @@ try:
     CLOUD_AVAILABLE = True
 except ImportError:
     CLOUD_AVAILABLE = False
-    print("⚠️ cloud_storage non disponible")
+    print("[WARN] cloud_storage non disponible")
 
 logger = logging.getLogger(__name__)
 
@@ -55,11 +64,11 @@ class BackupManager:
             
             filepath = dest_dir / filename
             
-            # Récupérer la configuration de la base de données
+            # Recuperer la configuration de la base de donnees
             db_config = self.config.DB_CONFIG
             
-            print(f"📊 Sauvegarde DB avec:")
-            print(f"   Hôte: {db_config['host']}")
+            print("[INFO] Sauvegarde DB avec:")
+            print(f"   Hote: {db_config['host']}")
             print(f"   Port: {db_config['port']}")
             print(f"   Base: {db_config['dbname']}")
             print(f"   Utilisateur: {db_config['user']}")
@@ -78,7 +87,7 @@ class BackupManager:
                 '-v'
             ]
             
-            print(f"🔧 Commande: {' '.join(cmd)}")
+            print(f"[DEBUG] Commande: {' '.join(cmd)}")
             
             with open(filepath, 'w', encoding='utf-8') as f:
                 result = subprocess.run(
@@ -92,7 +101,7 @@ class BackupManager:
             if result.returncode != 0:
                 error_msg = result.stderr
                 logger.error(f"Erreur pg_dump: {error_msg}")
-                print(f"❌ Erreur pg_dump: {error_msg}")
+                print(f"[ERREUR] pg_dump: {error_msg}")
                 self._save_backup_record(filename, backup_type, 0, 'echec', error_msg)
                 return {
                     'success': False,
@@ -100,7 +109,7 @@ class BackupManager:
                     'filename': filename
                 }
             
-            print(f"✅ Sauvegarde DB créée: {filepath}")
+            print(f"[SUCCES] Sauvegarde DB creee: {filepath}")
             
             zip_path = self._compress_file(filepath)
             
@@ -114,11 +123,11 @@ class BackupManager:
             
             self._save_backup_record(filename, backup_type, size, 'succes', None)
             
-            logger.info(f"✅ Sauvegarde créée: {filename} ({size} bytes)")
+            logger.info(f"[SUCCES] Sauvegarde creee: {filename} ({size} bytes)")
             
             result = {
                 'success': True,
-                'message': f'Sauvegarde créée: {filename}',
+                'message': f'Sauvegarde creee: {filename}',
                 'filename': filename,
                 'path': str(final_path),
                 'size': size,
@@ -127,7 +136,7 @@ class BackupManager:
             
             if upload_cloud and CLOUD_AVAILABLE and result['success']:
                 try:
-                    print(f"☁️ Upload vers Google Drive...")
+                    print("[INFO] Upload vers Google Drive...")
                     cloud_result = cloud_storage.upload_file(final_path, filename)
                     
                     if cloud_result.get('success', False):
@@ -137,21 +146,21 @@ class BackupManager:
                             WHERE nom_fichier = %s
                         """, (filename,))
                         result['cloud'] = cloud_result
-                        print(f"✅ Upload cloud terminé")
+                        print("[SUCCES] Upload cloud termine")
                     else:
-                        print(f"⚠️ Upload cloud échoué: {cloud_result.get('message', 'Erreur inconnue')}")
+                        print(f"[ERREUR] Upload cloud echoue: {cloud_result.get('message', 'Erreur inconnue')}")
                         result['cloud'] = cloud_result
                     
                 except Exception as e:
                     logger.error(f"Erreur upload cloud: {e}")
                     result['cloud'] = {'success': False, 'message': str(e)}
-                    print(f"❌ Erreur upload cloud: {e}")
+                    print(f"[ERREUR] Upload cloud: {e}")
             
             return result
             
         except Exception as e:
             logger.error(f"Erreur sauvegarde: {e}")
-            print(f"❌ Erreur sauvegarde: {e}")
+            print(f"[ERREUR] Sauvegarde: {e}")
             return {
                 'success': False,
                 'message': f'Erreur: {str(e)}',
@@ -190,7 +199,7 @@ class BackupManager:
             return [dict(row) for row in result] if result else []
             
         except Exception as e:
-            logger.error(f"Erreur récupération sauvegardes: {e}")
+            logger.error(f"Erreur recuperation sauvegardes: {e}")
             return []
     
     def delete_backup(self, backup_id: int) -> bool:
@@ -210,7 +219,7 @@ class BackupManager:
                     filepath = backup_dir / f"{filename}{ext}"
                     if filepath.exists():
                         os.remove(filepath)
-                        logger.info(f"Fichier supprimé: {filepath}")
+                        logger.info(f"Fichier supprime: {filepath}")
             
             db.execute_query("DELETE FROM sauvegardes WHERE id = %s", (backup_id,))
             
@@ -228,7 +237,7 @@ class BackupManager:
             )
             
             if not result:
-                return {'success': False, 'message': 'Sauvegarde non trouvée'}
+                return {'success': False, 'message': 'Sauvegarde non trouvee'}
             
             filename = result['nom_fichier']
             
@@ -243,10 +252,9 @@ class BackupManager:
                     break
             
             if not filepath:
-                return {'success': False, 'message': 'Fichier de sauvegarde non trouvé'}
+                return {'success': False, 'message': 'Fichier de sauvegarde non trouve'}
             
             if filepath.suffix == '.zip':
-                import tempfile
                 temp_dir = tempfile.mkdtemp()
                 with zipfile.ZipFile(filepath, 'r') as zipf:
                     zipf.extractall(temp_dir)
@@ -291,7 +299,7 @@ class BackupManager:
             
             return {
                 'success': True,
-                'message': 'Restauration réussie !'
+                'message': 'Restauration reussie !'
             }
             
         except Exception as e:
