@@ -127,8 +127,8 @@ class DemandeForm(QWidget):
             }
 
             QPushButton#saveBtn {
-                background: #4F46E5;
-                color: white;
+                background-color: #22C55E;
+                color: #FFFFFF;
                 border: none;
                 border-radius: 10px;
                 padding: 12px 28px;
@@ -137,7 +137,16 @@ class DemandeForm(QWidget):
                 min-height: 40px;
             }
             QPushButton#saveBtn:hover {
-                background: #4338CA;
+                background-color: #16A34A;
+                color: #FFFFFF;
+            }
+            QPushButton#saveBtn:pressed {
+                background-color: #15803D;
+                color: #FFFFFF;
+            }
+            QPushButton#saveBtn:disabled {
+                background-color: #A7F3D0;
+                color: #F9FAFB;
             }
 
             QPushButton#cancelBtn {
@@ -284,10 +293,46 @@ class DemandeForm(QWidget):
 
         self.btn_cancel = QPushButton("❌ Annuler")
         self.btn_cancel.setObjectName("cancelBtn")
+        self.btn_cancel.setStyleSheet("""
+            QPushButton {
+                background-color: #F1F5F9;
+                color: #475569;
+                border: none;
+                border-radius: 10px;
+                padding: 12px 28px;
+                font-size: 15px;
+                font-weight: 600;
+                min-height: 40px;
+            }
+            QPushButton:hover {
+                background-color: #E2E8F0;
+                color: #334155;
+            }
+        """)
         self.btn_cancel.clicked.connect(self.back_to_list.emit)
 
         self.btn_save = QPushButton("💾 Enregistrer")
         self.btn_save.setObjectName("saveBtn")
+        self.btn_save.setStyleSheet("""
+            QPushButton {
+                background-color: #22C55E;
+                color: #FFFFFF;
+                border: none;
+                border-radius: 10px;
+                padding: 12px 28px;
+                font-size: 15px;
+                font-weight: 700;
+                min-height: 40px;
+            }
+            QPushButton:hover {
+                background-color: #16A34A;
+                color: #FFFFFF;
+            }
+            QPushButton:pressed {
+                background-color: #15803D;
+                color: #FFFFFF;
+            }
+        """)
         self.btn_save.clicked.connect(self.save_demande)
 
         btn_layout.addWidget(self.btn_cancel)
