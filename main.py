@@ -14,11 +14,12 @@ from PySide6.QtCore import Qt
 from src.utils.first_run import first_run
 from src.gui.setup_wizard import SetupWizard
 from src.gui.login_window import LoginWindow
+from src.gui.style import apply_global_app_style
 
 
 def main():
     app = QApplication(sys.argv)
-    app.setStyle('Fusion')
+    apply_global_app_style(app)
     
     # Vérifier si c'est le premier lancement
     if first_run.is_first_run():
@@ -49,3 +50,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

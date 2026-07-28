@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (
     QPushButton, QTableWidget, QTableWidgetItem,
     QHeaderView, QStackedWidget, QMessageBox,
     QComboBox, QLabel, QDialog, QTextEdit,
-    QFileDialog, QFrame, QScrollArea
+    QFileDialog, QFrame, QScrollArea, QAbstractItemView
 )
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
@@ -17,6 +17,7 @@ from pathlib import Path
 from ...database.connexion import db
 from ..widgets.demande_form import DemandeForm
 from ...utils.exporter import exporter
+from ...utils.message_box import MessageBox
 
 
 class DemandesPage(QWidget):
@@ -98,7 +99,6 @@ class DemandesPage(QWidget):
             }}
             QPushButton#actionBtn:hover {{
                 background: {self.COLORS['primary_light']};
-                box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
             }}
             QPushButton#actionBtn:pressed {{
                 background: {self.COLORS['primary_dark']};
@@ -118,7 +118,6 @@ class DemandesPage(QWidget):
             }}
             QPushButton#exportBtn:hover {{
                 background: #16A34A;
-                box-shadow: 0 4px 15px rgba(34, 197, 94, 0.3);
             }}
             QPushButton#exportBtn:pressed {{
                 background: #15803D;
@@ -381,7 +380,7 @@ class DemandesPage(QWidget):
         self.demandes_table.verticalHeader().setVisible(False)
         self.demandes_table.setAlternatingRowColors(False)
         self.demandes_table.setMinimumHeight(300)
-        self.demandes_table.setSelectionBehavior(QTableWidget.SelectRows)
+        self.demandes_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         
         list_layout.addWidget(self.demandes_table)
         
@@ -522,6 +521,7 @@ class DemandesPage(QWidget):
             self.demande_form_container.layout().addWidget(self.demande_form)
         
         self.demande_form_container.show()
+        assert self.demande_stack is not None
         self.demande_stack.setCurrentWidget(self.demande_form_container)
     
     def hide_demande_form(self):
@@ -694,32 +694,31 @@ class DemandesPage(QWidget):
                 WHERE id = %s
             """, (new_status, f"\n[{datetime.now().strftime('%d/%m/%Y %H:%M')}] Changement statut -> {new_status}: {comment}", demande['id']))
             
-            QMessageBox.information(dialog, "✅ Succès", "Statut mis à jour !", QMessageBox.StandardButton.Ok)
+            MessageBox.information(dialog, "✅ Succès", "Statut mis à jour !")
             dialog.accept()
             self.load_demandes()
             if self.parent_window:
                 self.parent_window.load_dashboard()
             
         except Exception as e:
-            QMessageBox.critical(dialog, "❌ Erreur", f"Erreur: {str(e)}", QMessageBox.StandardButton.Ok)
+            MessageBox.critical(dialog, "❌ Erreur", f"Erreur: {str(e)}")
     
     def delete_demande(self, demande):
-        reply = QMessageBox.question(
+        reply = MessageBox.question(
             self,
             "🗑️ Supprimer la demande",
-            f"Êtes-vous sûr de vouloir supprimer cette demande ?\n⚠️ Action irréversible.",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+            f"Êtes-vous sûr de vouloir supprimer cette demande ?\n⚠️ Action irréversible."
         )
         
         if reply == QMessageBox.StandardButton.Yes:
             try:
                 db.execute_query("DELETE FROM demandes WHERE id = %s", (demande['id'],))
-                QMessageBox.information(self, "✅ Succès", "Demande supprimée.", QMessageBox.StandardButton.Ok)
+                MessageBox.information(self, "✅ Succès", "Demande supprimée.")
                 self.load_demandes()
                 if self.parent_window:
                     self.parent_window.load_dashboard()
             except Exception as e:
-                QMessageBox.critical(self, "❌ Erreur", f"Erreur: {str(e)}", QMessageBox.StandardButton.Ok)
+                MessageBox.critical(self, "❌ Erreur", f"Erreur: {str(e)}")
     
     def get_piece_files(self, client_id):
         piece_files = []
@@ -787,11 +786,10 @@ class DemandesPage(QWidget):
             data = self.get_demandes_data()
             
             if not data:
-                QMessageBox.warning(
+                MessageBox.warning(
                     self,
                     "⚠️ Aucune donnée",
-                    "Aucune demande à exporter.",
-                    QMessageBox.StandardButton.Ok
+                    "Aucune demande à exporter."
                 )
                 return
             
@@ -813,17 +811,15 @@ class DemandesPage(QWidget):
             
             exporter.export_demandes_to_excel(data, filename, titre)
             
-            QMessageBox.information(
+            MessageBox.information(
                 self,
                 "✅ Export réussi",
-                f"Le fichier Excel a été exporté :\n{filename}",
-                QMessageBox.StandardButton.Ok
+                f"Le fichier Excel a été exporté :\n{filename}"
             )
             
         except Exception as e:
-            QMessageBox.critical(
+            MessageBox.critical(
                 self,
                 "❌ Erreur",
-                f"Erreur lors de l'export Excel :\n{str(e)}",
-                QMessageBox.StandardButton.Ok
+                f"Erreur lors de l'export Excel :\n{str(e)}"
             )

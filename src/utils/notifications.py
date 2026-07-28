@@ -111,6 +111,13 @@ Nous avons bien reçu votre demande de type "{type_demande}".
    • Date: {datetime.now().strftime('%d/%m/%Y à %H:%M')}
    • Statut: En attente de traitement
 
+📋 Nos expertises:
+   • Construction
+   • Gestion de biens
+   • Location & Vente
+   • Aménagement foncier
+   • Entretien
+
 📞 Contact: (+225) 0595813391 / 0160817803 / 2723584403
 📧 Email: {NotificationService.SMTP_USER}
 🌐 Site: www.sigb-ci.com

@@ -23,6 +23,7 @@ from src.database.connexion import db
 from src.security.auth import auth
 from src.security.encryption import encrypt_image
 from src.utils.notifications import send_client_welcome
+from src.utils.message_box import MessageBox  # ✅ Import de MessageBox
 
 
 class ClientForm(QWidget):
@@ -217,10 +218,11 @@ class ClientForm(QWidget):
                 background: #EEF2FF;
             }}
 
-            /* Boutons */
+            /* === BOUTONS === */
+            
+            /* Bouton Enregistrer - Vert */
             QPushButton#saveBtn {{
-                background: {self.COLORS['primary']};
-                color: white;
+                color: black;
                 border: none;
                 border-radius: 12px;
                 padding: 14px 32px;
@@ -230,13 +232,13 @@ class ClientForm(QWidget):
                 font-family: 'Segoe UI', Inter, sans-serif;
             }}
             QPushButton#saveBtn:hover {{
-                background: {self.COLORS['primary_light']};
-                box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+                background-color: #16A34A;
             }}
             QPushButton#saveBtn:pressed {{
-                background: {self.COLORS['primary_dark']};
+                background-color: #15803D;
             }}
 
+            /* Bouton Annuler - Gris */
             QPushButton#cancelBtn {{
                 background: #F1F5F9;
                 color: {self.COLORS['text_secondary']};
@@ -370,6 +372,88 @@ class ClientForm(QWidget):
                 color: {self.COLORS['text_light']};
                 font-size: 12px;
                 background: transparent;
+            }}
+            
+            /* === STYLE POUR LES QMESSAGEBOX === */
+            QMessageBox {{
+                background-color: {self.COLORS['white']};
+                border: 2px solid {self.COLORS['border']};
+                border-radius: 16px;
+                min-width: 400px;
+                padding: 16px;
+            }}
+            QMessageBox QLabel {{
+                color: {self.COLORS['text']};
+                background-color: {self.COLORS['white']};
+                font-family: 'Segoe UI', Inter, sans-serif;
+                font-size: 14px;
+                padding: 8px 0;
+            }}
+            QMessageBox QPushButton {{
+                background-color: {self.COLORS['primary']};
+                color: white;
+                border: none;
+                border-radius: 10px;
+                padding: 10px 28px;
+                font-weight: 600;
+                font-size: 14px;
+                min-height: 38px;
+                min-width: 100px;
+                font-family: 'Segoe UI', Inter, sans-serif;
+                margin: 4px 6px;
+            }}
+            QMessageBox QPushButton:hover {{
+                background-color: {self.COLORS['primary_light']};
+            }}
+            QMessageBox QPushButton:pressed {{
+                background-color: {self.COLORS['primary_dark']};
+            }}
+            QMessageBox QPushButton[text="Annuler"] {{
+                background-color: #F1F5F9;
+                color: #475569;
+                border: 1px solid {self.COLORS['border']};
+            }}
+            QMessageBox QPushButton[text="Annuler"]:hover {{
+                background-color: #E5E7EB;
+            }}
+            QMessageBox QPushButton[text="No"] {{
+                background-color: #F1F5F9;
+                color: #475569;
+                border: 1px solid {self.COLORS['border']};
+            }}
+            QMessageBox QPushButton[text="No"]:hover {{
+                background-color: #E5E7EB;
+            }}
+            QMessageBox QPushButton[text="Non"] {{
+                background-color: #F1F5F9;
+                color: #475569;
+                border: 1px solid {self.COLORS['border']};
+            }}
+            QMessageBox QPushButton[text="Non"]:hover {{
+                background-color: #E5E7EB;
+            }}
+            QMessageBox QPushButton[text="Oui"] {{
+                background-color: {self.COLORS['primary']};
+                color: white;
+                border: none;
+            }}
+            QMessageBox QPushButton[text="Oui"]:hover {{
+                background-color: {self.COLORS['primary_light']};
+            }}
+            QMessageBox QPushButton[text="Yes"] {{
+                background-color: {self.COLORS['primary']};
+                color: white;
+                border: none;
+            }}
+            QMessageBox QPushButton[text="Yes"]:hover {{
+                background-color: {self.COLORS['primary_light']};
+            }}
+            QMessageBox QLabel[class="qt-icon-label"] {{
+                background-color: transparent;
+                padding: 10px;
+            }}
+            QMessageBox QLabel[text*="Erreur"] {{
+                color: {self.COLORS['danger']};
             }}
         """)
 
@@ -763,11 +847,10 @@ class ClientForm(QWidget):
             errors.append("Service demandé")
 
         if errors:
-            QMessageBox.warning(
+            MessageBox.warning(  # ✅ Utilisation de MessageBox
                 self,
                 "⚠️ Champs obligatoires",
-                "Veuillez remplir les champs suivants:\n- " + "\n- ".join(errors),
-                QMessageBox.StandardButton.Ok
+                "Veuillez remplir les champs suivants:\n- " + "\n- ".join(errors)
             )
             return
 
@@ -777,7 +860,11 @@ class ClientForm(QWidget):
                 (email, self.client_data.get('id', 0) if self.client_data else 0)
             )
             if existing:
-                QMessageBox.warning(self, "Email existant", "Cet email est déjà utilisé.", QMessageBox.StandardButton.Ok)
+                MessageBox.warning(  # ✅ Utilisation de MessageBox
+                    self,
+                    "Email existant",
+                    "Cet email est déjà utilisé."
+                )
                 self.input_email.setProperty("error", True)
                 self.style().polish(self.input_email)
                 return
@@ -790,7 +877,11 @@ class ClientForm(QWidget):
                 with open(self.recto_image_path, 'rb') as f:
                     recto_chiffre = encrypt_image(f.read())
             except Exception as e:
-                QMessageBox.warning(self, "Erreur", f"Erreur image recto: {str(e)}", QMessageBox.StandardButton.Ok)
+                MessageBox.warning(  # ✅ Utilisation de MessageBox
+                    self,
+                    "Erreur",
+                    f"Erreur image recto: {str(e)}"
+                )
                 return
 
         if self.check_verso.isChecked() and self.verso_image_path:
@@ -798,7 +889,11 @@ class ClientForm(QWidget):
                 with open(self.verso_image_path, 'rb') as f:
                     verso_chiffre = encrypt_image(f.read())
             except Exception as e:
-                QMessageBox.warning(self, "Erreur", f"Erreur image verso: {str(e)}", QMessageBox.StandardButton.Ok)
+                MessageBox.warning(  # ✅ Utilisation de MessageBox
+                    self,
+                    "Erreur",
+                    f"Erreur image verso: {str(e)}"
+                )
                 return
 
         try:
@@ -816,7 +911,11 @@ class ClientForm(QWidget):
                 """, (nom, prenom, email, telephone, profession, type_piece, numero_piece,
                       recto_chiffre, verso_chiffre, ','.join(services), notes, self.client_data['id']))
 
-                QMessageBox.information(self, "✅ Succès", "Client modifié avec succès !", QMessageBox.StandardButton.Ok)
+                MessageBox.information(  # ✅ Utilisation de MessageBox
+                    self,
+                    "✅ Succès",
+                    "Client modifié avec succès !"
+                )
             else:
                 assert auth.current_user is not None
                 client_id = db.insert_and_get_id("""
@@ -843,10 +942,18 @@ class ClientForm(QWidget):
                 except Exception as notif_error:
                     print(f"❌ Erreur notification: {notif_error}")
 
-                QMessageBox.information(self, "✅ Succès", f"Client {prenom} {nom} enregistré !\n\n📧 Un email de bienvenue a été envoyé.\n📱 Un message WhatsApp a également été envoyé.", QMessageBox.StandardButton.Ok)
+                MessageBox.information(  # ✅ Utilisation de MessageBox
+                    self,
+                    "✅ Succès",
+                    f"Client {prenom} {nom} enregistré !\n\n📧 Un email de bienvenue a été envoyé.\n📱 Un message WhatsApp a également été envoyé."
+                )
 
             self.client_saved.emit()
             self.back_to_list.emit()
 
         except Exception as e:
-            QMessageBox.critical(self, "❌ Erreur", f"Erreur: {str(e)}", QMessageBox.StandardButton.Ok)
+            MessageBox.critical(  # ✅ Utilisation de MessageBox
+                self,
+                "❌ Erreur",
+                f"Erreur: {str(e)}"
+            )

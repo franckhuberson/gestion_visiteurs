@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
 from src.database.connexion import db
 from src.security.auth import auth
 from src.security.hashing import hash_password, verify_password
+from src.utils.message_box import MessageBox  # ✅ Import de MessageBox
 
 
 class PasswordLineEdit(QWidget):
@@ -148,86 +149,110 @@ class SettingsPage(QWidget):
     
     settings_updated = Signal()
     
+    # Couleurs SIGB-CI
+    COLORS = {
+        'primary': '#2563EB',
+        'primary_light': '#3B82F6',
+        'primary_dark': '#1D4ED8',
+        'success': '#22C55E',
+        'warning': '#F59E0B',
+        'danger': '#EF4444',
+        'text': '#111827',
+        'text_secondary': '#6B7280',
+        'border': '#E5E7EB',
+        'white': '#FFFFFF',
+        'bg': '#F5F7FA',
+    }
+    
     def __init__(self, parent=None):
         super().__init__(parent)
         self.parent_window = parent
+        
+        # Récupérer l'utilisateur connecté depuis auth
         self.current_user = auth.current_user
+        
+        # Si l'utilisateur n'est pas connecté, tenter de le récupérer
+        if self.current_user is None:
+            print("[ERREUR] Aucun utilisateur connecté dans SettingsPage")
+            # Essayer de récupérer depuis la session
+            if hasattr(auth, 'get_current_user'):
+                self.current_user = auth.get_current_user()
         
         self.setup_ui()
         self.apply_styles()
     
     def apply_styles(self):
         """Applique les styles CSS - Style identique au login"""
-        self.setStyleSheet("""
-            QWidget#settingsContainer {
+        self.setStyleSheet(f"""
+            QWidget#settingsContainer {{
                 background: transparent;
-            }
+            }}
             
             /* Titres */
-            QLabel#sectionTitle {
+            QLabel#sectionTitle {{
                 font-size: 24px;
                 font-weight: 700;
-                color: #111827;
+                color: {self.COLORS['text']};
                 background: transparent;
-            }
-            QLabel#sectionSubtitle {
+            }}
+            QLabel#sectionSubtitle {{
                 font-size: 14px;
                 font-weight: 400;
-                color: #6B7280;
+                color: {self.COLORS['text_secondary']};
                 background: transparent;
-            }
-            QLabel#fieldLabel {
+            }}
+            QLabel#fieldLabel {{
                 font-weight: 600;
                 color: #374151;
                 font-size: 14px;
                 background: transparent;
                 padding-top: 8px;
-            }
+            }}
             
             /* Champs de saisie - identiques au login */
-            QLineEdit#inputField {
-                border: 2px solid #E5E7EB;
+            QLineEdit#inputField {{
+                border: 2px solid {self.COLORS['border']};
                 border-radius: 12px;
                 padding: 12px 16px;
                 font-size: 14px;
                 min-height: 48px;
-                background: white;
-                color: #111827;
+                background: {self.COLORS['white']};
+                color: {self.COLORS['text']};
                 font-family: 'Segoe UI', Inter, sans-serif;
-            }
-            QLineEdit#inputField:focus {
-                border-color: #3B82F6;
-                background: white;
-            }
-            QLineEdit#inputField[error="true"] {
+            }}
+            QLineEdit#inputField:focus {{
+                border-color: {self.COLORS['primary_light']};
+                background: {self.COLORS['white']};
+            }}
+            QLineEdit#inputField[error="true"] {{
                 border-color: #F59E0B;
                 background: #FFF7ED;
-            }
+            }}
             
             /* GroupBox */
-            QGroupBox {
+            QGroupBox {{
                 font-weight: 600;
-                color: #111827;
-                border: 1px solid #E5E7EB;
+                color: {self.COLORS['text']};
+                border: 1px solid {self.COLORS['border']};
                 border-radius: 16px;
                 padding-top: 20px;
                 margin-top: 8px;
-                background: white;
-            }
-            QGroupBox::title {
+                background: {self.COLORS['white']};
+            }}
+            QGroupBox::title {{
                 subcontrol-origin: margin;
                 left: 20px;
                 padding: 0 12px;
-                background: white;
+                background: {self.COLORS['white']};
                 font-size: 16px;
-                color: #111827;
-            }
+                color: {self.COLORS['text']};
+            }}
             
             /* === BOUTONS AVEC COULEURS DIFFÉRENTES === */
             
             /* Bouton Enregistrer - Vert */
-            QPushButton#saveBtn {
-                background-color: #22C55E;
+            QPushButton#saveBtn {{
+                background-color: {self.COLORS['success']};
                 color: white;
                 border: none;
                 border-radius: 12px;
@@ -237,17 +262,17 @@ class SettingsPage(QWidget):
                 min-height: 48px;
                 min-width: 180px;
                 font-family: 'Segoe UI', Inter, sans-serif;
-            }
-            QPushButton#saveBtn:hover {
+            }}
+            QPushButton#saveBtn:hover {{
                 background-color: #16A34A;
-            }
-            QPushButton#saveBtn:pressed {
+            }}
+            QPushButton#saveBtn:pressed {{
                 background-color: #15803D;
-            }
+            }}
             
             /* Bouton Annuler - Orange */
-            QPushButton#cancelBtn {
-                background-color: #F59E0B;
+            QPushButton#cancelBtn {{
+                background-color: {self.COLORS['warning']};
                 color: white;
                 border: none;
                 border-radius: 12px;
@@ -257,17 +282,17 @@ class SettingsPage(QWidget):
                 min-height: 48px;
                 min-width: 180px;
                 font-family: 'Segoe UI', Inter, sans-serif;
-            }
-            QPushButton#cancelBtn:hover {
+            }}
+            QPushButton#cancelBtn:hover {{
                 background-color: #D97706;
-            }
-            QPushButton#cancelBtn:pressed {
+            }}
+            QPushButton#cancelBtn:pressed {{
                 background-color: #B45309;
-            }
+            }}
             
             /* Bouton Effacer - Rouge */
-            QPushButton#clearBtn {
-                background-color: #EF4444;
+            QPushButton#clearBtn {{
+                background-color: {self.COLORS['danger']};
                 color: white;
                 border: none;
                 border-radius: 12px;
@@ -277,64 +302,65 @@ class SettingsPage(QWidget):
                 min-height: 48px;
                 min-width: 180px;
                 font-family: 'Segoe UI', Inter, sans-serif;
-            }
-            QPushButton#clearBtn:hover {
+            }}
+            QPushButton#clearBtn:hover {{
                 background-color: #DC2626;
-            }
-            QPushButton#clearBtn:pressed {
+            }}
+            QPushButton#clearBtn:pressed {{
                 background-color: #B91C1C;
-            }
+            }}
             
             /* Scroll Area */
-            QScrollArea {
+            QScrollArea {{
                 border: none;
                 background: transparent;
-            }
-            QScrollBar:vertical {
+            }}
+            QScrollBar:vertical {{
                 background: #F1F5F9;
                 width: 8px;
                 border-radius: 4px;
-            }
-            QScrollBar::handle:vertical {
+            }}
+            QScrollBar::handle:vertical {{
                 background: #CBD5E1;
                 border-radius: 4px;
                 min-height: 30px;
-            }
-            QScrollBar::handle:vertical:hover {
+            }}
+            QScrollBar::handle:vertical:hover {{
                 background: #94A3B8;
-            }
-            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+            }}
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
                 height: 0px;
-            }
+            }}
             
             /* Conseils de sécurité */
-            QLabel#tipLabel {
-                color: #6B7280;
+            QLabel#tipLabel {{
+                color: {self.COLORS['text_secondary']};
                 font-size: 13px;
                 padding: 4px 0;
                 background: transparent;
-            }
+            }}
             
-            QFrame#tipsContainer {
-                background: #F0FDF4;
-                border: 1px solid #BBF7D0;
+            QFrame#tipsContainer {{
+                background: {self.COLORS['white']};
+                border: 1px solid {self.COLORS['border']};
                 border-radius: 12px;
                 padding: 16px 20px;
-            }
-            QLabel#tipsTitle {
+            }}
+            QLabel#tipsTitle {{
                 font-size: 14px;
                 font-weight: 600;
                 color: #166534;
-            }
+                background: transparent;
+            }}
             
-            QLabel#errorLabel {
-                color: #F59E0B;
+            QLabel#errorLabel {{
+                color: #B91C1C;
                 font-size: 14px;
-                background: #FFF7ED;
+                background: {self.COLORS['white']};
                 padding: 8px 12px;
                 border-radius: 8px;
                 border: 1px solid #F59E0B;
-            }
+            }}
         """)
     
     def setup_ui(self):
@@ -432,8 +458,8 @@ class SettingsPage(QWidget):
         tips_container.setObjectName("tipsContainer")
         tips_container.setStyleSheet("""
             QFrame#tipsContainer {
-                background: #F0FDF4;
-                border: 1px solid #BBF7D0;
+                background: white;
+                border: 1px solid #E5E7EB;
                 border-radius: 16px;
                 padding: 20px 24px;
             }
@@ -444,7 +470,7 @@ class SettingsPage(QWidget):
         
         tips_title = QLabel("Conseils de sécurité")
         tips_title.setObjectName("tipsTitle")
-        tips_title.setStyleSheet("font-size: 15px; font-weight: 600; color: #166534;")
+        tips_title.setStyleSheet("font-size: 15px; font-weight: 600; color: #166534; background: transparent;")
         tips_layout.addWidget(tips_title)
         
         tips = [
@@ -467,7 +493,7 @@ class SettingsPage(QWidget):
         # === BOUTONS AVEC COULEURS DIFFÉRENTES CENTRÉS ===
         btn_layout = QHBoxLayout()
         btn_layout.setSpacing(16)
-        btn_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)  # Centrer les boutons
+        btn_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
         
         # Bouton Effacer - Rouge
         self.btn_clear = QPushButton("🗑️ Effacer")
@@ -517,6 +543,15 @@ class SettingsPage(QWidget):
     
     def change_password(self):
         """Change le mot de passe de l'utilisateur"""
+        # Vérifier que l'utilisateur est connecté
+        if self.current_user is None:
+            MessageBox.critical(  # ✅ Utilisation de MessageBox
+                self,
+                "Erreur",
+                "Vous n'êtes pas connecté. Veuillez vous reconnecter."
+            )
+            return
+        
         current = self.input_current_password.text().strip()
         new_password = self.input_new_password.text().strip()
         confirm = self.input_confirm_password.text().strip()
@@ -564,30 +599,27 @@ class SettingsPage(QWidget):
             return
         
         try:
-            # Récupérer l'utilisateur
-            assert self.current_user is not None
+            # Récupérer l'utilisateur depuis la base de données
             user = db.execute_one(
                 "SELECT id, mot_de_passe_hash FROM utilisateurs WHERE id = %s",
                 (self.current_user.id,)
             )
             
             if not user:
-                QMessageBox.critical(
+                MessageBox.critical(  # ✅ Utilisation de MessageBox
                     self,
                     "Erreur",
-                    "Utilisateur non trouvé.",
-                    QMessageBox.StandardButton.Ok
+                    "Utilisateur non trouvé dans la base de données."
                 )
                 return
             
             hashed_password_from_db = user.get('mot_de_passe_hash')
             
             if not hashed_password_from_db:
-                QMessageBox.critical(
+                MessageBox.critical(  # ✅ Utilisation de MessageBox
                     self,
                     "Erreur",
-                    "Mot de passe non trouvé dans la base de données.",
-                    QMessageBox.StandardButton.Ok
+                    "Mot de passe non trouvé dans la base de données."
                 )
                 return
             
@@ -607,11 +639,10 @@ class SettingsPage(QWidget):
                 (hashed_new_password, self.current_user.id)
             )
             
-            QMessageBox.information(
+            MessageBox.information(  # ✅ Utilisation de MessageBox
                 self,
                 "Succès",
-                "Votre mot de passe a été changé avec succès !",
-                QMessageBox.StandardButton.Ok
+                "Votre mot de passe a été changé avec succès !"
             )
             
             # Effacer les champs
@@ -619,11 +650,10 @@ class SettingsPage(QWidget):
             self.settings_updated.emit()
             
         except Exception as e:
-            QMessageBox.critical(
+            MessageBox.critical(  # ✅ Utilisation de MessageBox
                 self,
                 "Erreur",
-                f"Erreur lors du changement de mot de passe:\n{str(e)}",
-                QMessageBox.StandardButton.Ok
+                f"Erreur lors du changement de mot de passe:\n{str(e)}"
             )
     
     def __del__(self):

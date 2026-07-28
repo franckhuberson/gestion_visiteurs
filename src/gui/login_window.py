@@ -31,6 +31,7 @@ if project_root not in sys.path:
 
 from src.database.connexion import db
 from src.security.hashing import hash_password, verify_password
+from src.security.auth import auth  # Importer auth
 
 
 class PasswordLineEdit(QWidget):
@@ -540,31 +541,25 @@ class LoginWindow(QMainWindow):
                 self.show_error("Veuillez remplir tous les champs")
                 return
             
-            # Vérifier si un utilisateur existe
-            user = db.execute_one("SELECT id, email, mot_de_passe_hash, nom FROM utilisateurs LIMIT 1")
+            # === UTILISER auth.login() POUR L'AUTHENTIFICATION ===
+            result = auth.login(email, password)
             
-            if not user:
-                self.show_error("Aucun compte trouve. Veuillez contacter l'administrateur.")
+            if not result['success']:
+                self.show_error(result['message'])
                 return
             
-            # Vérifier les identifiants
-            if email != user['email']:
-                self.show_error("Email incorrect")
-                self.input_email.setProperty("error", True)
-                self.style().polish(self.input_email)
-                return
-            
-            if not verify_password(password, user['mot_de_passe_hash']):
-                self.show_error("Mot de passe incorrect")
-                self.input_password.setProperty("error", True)
-                self.style().polish(self.input_password)
-                return
-            
-            # Stocker l'utilisateur connecté
-            self.user_id = user['id']
-            self.logged_user = user
+            # Vérifier si un changement de mot de passe est requis
+            if result.get('requires_password_change', False):
+                QMessageBox.information(
+                    self,
+                    "Mot de passe expiré",
+                    "Vous devez changer votre mot de passe pour continuer.",
+                    QMessageBox.StandardButton.Ok
+                )
+                # TODO: Ouvrir la page de changement de mot de passe
             
             print(f"Connexion reussie pour {email}")
+            print(f"[INFO] Utilisateur connecté: {auth.current_user.email if auth.current_user else 'Inconnu'}")
             
             # Fermer la fenêtre de connexion
             self.close()
@@ -576,7 +571,6 @@ class LoginWindow(QMainWindow):
                 self.main_window.show()
             except ImportError as e:
                 print(f"Erreur d'importation de MainWindow: {e}")
-                # Essayer avec un chemin relatif
                 try:
                     from gui.main_window import MainWindow
                     self.main_window = MainWindow()
@@ -590,7 +584,6 @@ class LoginWindow(QMainWindow):
                         f"Erreur: {e}",
                         QMessageBox.StandardButton.Ok
                     )
-                    # Réafficher la fenêtre de connexion
                     self.show()
                     
         except Exception as e:

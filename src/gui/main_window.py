@@ -58,7 +58,6 @@ class MainWindow(QMainWindow):
         super().__init__()
         
         # === ACTIVER LES BOUTONS DE CONTRÔLE ===
-        # Réinitialiser les flags pour avoir les boutons minimiser, agrandir, fermer
         flags = Qt.WindowType.Window
         flags |= Qt.WindowType.WindowCloseButtonHint
         flags |= Qt.WindowType.WindowMinimizeButtonHint
@@ -66,7 +65,6 @@ class MainWindow(QMainWindow):
         self.setWindowFlags(flags)
         
         self.setWindowTitle("SIGB-CI - Gestion des Clients")
-        # Taille réduite pour voir les boutons
         self.setMinimumSize(1000, 650)
         self.resize(1100, 700)
         
@@ -408,6 +406,13 @@ class MainWindow(QMainWindow):
                 self.pages[page_id].load_stats()
         except Exception as e:
             print(f"Erreur lors du chargement de {page_id}: {e}")
+    
+    # === MÉTHODE AJOUTÉE POUR LE DASHBOARD ===
+    def load_dashboard(self):
+        """Recharge les données du dashboard"""
+        if "dashboard" in self.pages:
+            if hasattr(self.pages["dashboard"], 'load_data'):
+                self.pages["dashboard"].load_data()
     
     def logout(self):
         reply = QMessageBox.question(

@@ -429,6 +429,7 @@ class MessagesPage(QWidget):
     def save_message(self, client_id, msg_type, content, status):
         """Sauvegarde un message dans la base de données"""
         try:
+            assert auth.current_user is not None
             db.insert_and_get_id("""
                 INSERT INTO messages (visiteur_id, expediteur_id, contenu, type, lu, date_envoi)
                 VALUES (%s, %s, %s, %s, %s, %s)

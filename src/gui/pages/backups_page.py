@@ -25,6 +25,7 @@ from src.database.connexion import db
 from src.utils.exporter import exporter
 from src.backup.backup_manager import backup_manager
 from src.backup.cloud_storage import cloud_storage
+from src.utils.message_box import MessageBox  # ✅ Import de MessageBox
 
 
 class BackupsPage(QWidget):
@@ -188,7 +189,7 @@ class BackupsPage(QWidget):
             /* Bouton Supprimer - Danger */
             QPushButton#deleteBtn {{
                 background: {self.COLORS['danger']};
-                color: black;
+                color: white;
                 border: none;
                 border-radius: 8px;
                 padding: 6px 16px;
@@ -306,30 +307,6 @@ class BackupsPage(QWidget):
                 padding: 2px 12px;
                 font-size: 11px;
                 font-weight: 600;
-            }}
-            
-            /* === STYLE POUR LES MESSAGEBOX === */
-            QMessageBox {{
-                background-color: {self.COLORS['white']};
-            }}
-            QMessageBox QLabel {{
-                color: {self.COLORS['text']};
-                background-color: {self.COLORS['white']};
-            }}
-            QMessageBox QPushButton {{
-                background-color: {self.COLORS['primary']};
-                color: white;
-                border: none;
-                border-radius: 8px;
-                padding: 8px 20px;
-                font-weight: 600;
-                min-height: 32px;
-            }}
-            QMessageBox QPushButton:hover {{
-                background-color: {self.COLORS['primary_light']};
-            }}
-            QMessageBox QPushButton:pressed {{
-                background-color: {self.COLORS['primary_dark']};
             }}
         """)
     
@@ -527,11 +504,10 @@ class BackupsPage(QWidget):
         if self.is_backup_running:
             return
         
-        reply = QMessageBox.question(
+        reply = MessageBox.question(  # ✅ Utilisation de MessageBox
             self,
             "📦 Sauvegarde locale",
-            "Voulez-vous exporter toutes les demandes et les pièces scannées en local ?",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+            "Voulez-vous exporter toutes les demandes et les pièces scannées en local ?"
         )
         
         if reply != QMessageBox.StandardButton.Yes:
@@ -567,11 +543,10 @@ class BackupsPage(QWidget):
             data = self.get_demandes_data()
             
             if not data:
-                QMessageBox.warning(
+                MessageBox.warning(  # ✅ Utilisation de MessageBox
                     self,
                     "⚠️ Aucune donnée",
-                    "Aucune demande à exporter.",
-                    QMessageBox.StandardButton.Ok
+                    "Aucune demande à exporter."
                 )
                 self.is_backup_running = False
                 self.btn_backup.setEnabled(True)
@@ -627,14 +602,13 @@ class BackupsPage(QWidget):
             self.update_progress(100, "✅ Sauvegarde terminée !")
             self.set_status("✅ Sauvegarde locale terminée !", "success")
             
-            QMessageBox.information(
+            MessageBox.information(  # ✅ Utilisation de MessageBox
                 self,
                 "✅ Succès",
                 f"Sauvegarde locale terminée avec succès !\n\n"
                 f"📊 Demandes exportées: {len(data)}\n"
                 f"📸 Photos copiées: {photos_copied}\n"
-                f"📁 Dossier: {backup_folder}",
-                QMessageBox.StandardButton.Ok
+                f"📁 Dossier: {backup_folder}"
             )
             
             self.load_backups()
@@ -644,11 +618,10 @@ class BackupsPage(QWidget):
         except Exception as e:
             self.set_status(f"❌ Erreur: {str(e)}", "error")
             self.update_progress(100, f"❌ Erreur: {str(e)}")
-            QMessageBox.critical(
+            MessageBox.critical(  # ✅ Utilisation de MessageBox
                 self,
                 "❌ Erreur",
-                f"Erreur lors de la sauvegarde:\n{str(e)}",
-                QMessageBox.StandardButton.Ok
+                f"Erreur lors de la sauvegarde:\n{str(e)}"
             )
         finally:
             self.is_backup_running = False
@@ -659,12 +632,11 @@ class BackupsPage(QWidget):
         if self.is_cloud_backup_running:
             return
         
-        reply = QMessageBox.question(
+        reply = MessageBox.question(  # ✅ Utilisation de MessageBox
             self,
             "☁️ Sauvegarde vers le cloud",
             "Voulez-vous exporter la base de données et les photos vers Google Drive ?\n\n"
-            "La sauvegarde sera compressée et uploadée.",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+            "La sauvegarde sera compressée et uploadée."
         )
         
         if reply != QMessageBox.StandardButton.Yes:
@@ -742,15 +714,14 @@ class BackupsPage(QWidget):
                 self.update_progress(100, "✅ Sauvegarde cloud terminée !")
                 self.set_status("✅ Sauvegarde cloud réussie !", "success")
                 
-                QMessageBox.information(
+                MessageBox.information(  # ✅ Utilisation de MessageBox
                     self,
                     "✅ Succès",
                     f"Sauvegarde vers le cloud terminée avec succès !\n\n"
                     f"📊 Demandes exportées: {len(data) if data else 0}\n"
                     f"📸 Photos copiées: {photos_copied}\n"
                     f"📁 Fichier: {zip_filename.name}\n"
-                    f"☁️ Google Drive: {cloud_result.get('link', 'Vérifiez votre Drive')}",
-                    QMessageBox.StandardButton.Ok
+                    f"☁️ Google Drive: {cloud_result.get('link', 'Vérifiez votre Drive')}"
                 )
             else:
                 raise Exception(cloud_result.get('message', "Erreur lors de l'upload"))
@@ -763,11 +734,10 @@ class BackupsPage(QWidget):
         except Exception as e:
             self.set_status(f"❌ Erreur: {str(e)}", "error")
             self.update_progress(100, f"❌ Erreur: {str(e)}")
-            QMessageBox.critical(
+            MessageBox.critical(  # ✅ Utilisation de MessageBox
                 self,
                 "❌ Erreur",
-                f"Erreur lors de la sauvegarde cloud:\n{str(e)}",
-                QMessageBox.StandardButton.Ok
+                f"Erreur lors de la sauvegarde cloud:\n{str(e)}"
             )
         finally:
             self.is_cloud_backup_running = False
@@ -779,18 +749,16 @@ class BackupsPage(QWidget):
             if self.backup_dir and os.path.exists(self.backup_dir):
                 QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.backup_dir)))
             else:
-                QMessageBox.warning(
+                MessageBox.warning(  # ✅ Utilisation de MessageBox
                     self,
                     "⚠️ Dossier introuvable",
-                    "Le dossier des sauvegardes n'existe pas.",
-                    QMessageBox.StandardButton.Ok
+                    "Le dossier des sauvegardes n'existe pas."
                 )
         except Exception as e:
-            QMessageBox.critical(
+            MessageBox.critical(  # ✅ Utilisation de MessageBox
                 self,
                 "❌ Erreur",
-                f"Erreur: {str(e)}",
-                QMessageBox.StandardButton.Ok
+                f"Erreur: {str(e)}"
             )
     
     def load_backups(self):
@@ -927,11 +895,10 @@ class BackupsPage(QWidget):
             self.backup_list.addItem(item)
     
     def delete_backup(self, backup_path):
-        reply = QMessageBox.question(
+        reply = MessageBox.question(  # ✅ Utilisation de MessageBox
             self,
             "🗑️ Supprimer",
-            f"Supprimer la sauvegarde :\n📁 {backup_path.name}\n\n⚠️ Action irréversible.",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+            f"Supprimer la sauvegarde :\n📁 {backup_path.name}\n\n⚠️ Action irréversible."
         )
         
         if reply == QMessageBox.StandardButton.Yes:
@@ -940,9 +907,8 @@ class BackupsPage(QWidget):
                 self.set_status(f"🗑️ Supprimée : {backup_path.name}", "info")
                 self.load_backups()
             except Exception as e:
-                QMessageBox.critical(
+                MessageBox.critical(  # ✅ Utilisation de MessageBox
                     self,
                     "❌ Erreur",
-                    f"Erreur: {str(e)}",
-                    QMessageBox.StandardButton.Ok
+                    f"Erreur: {str(e)}"
                 )

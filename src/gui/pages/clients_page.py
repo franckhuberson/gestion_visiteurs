@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
     QPushButton, QTableWidget, QTableWidgetItem,
     QHeaderView, QStackedWidget, QMessageBox,
     QDialog, QLabel, QFrame, QScrollArea,
-    QAbstractItemView  # Ajout de cet import
+    QAbstractItemView
 )
 from PySide6.QtCore import Signal, Qt, QSize
 from PySide6.QtGui import QPixmap, QColor, QIcon
@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../..'))
 
 from src.database.connexion import db
 from src.gui.widgets.client_form import ClientForm
+from src.utils.message_box import MessageBox  # ✅ Import de MessageBox
 
 # Icônes professionnelles
 try:
@@ -175,7 +176,6 @@ class ClientsPage(QWidget):
         self.clients_table.setShowGrid(False)
         self.clients_table.setMinimumHeight(320)
         
-        # CORRECTION ICI - Utiliser QAbstractItemView.SelectionBehavior.SelectRows
         self.clients_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.clients_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.clients_table.setAlternatingRowColors(False)
@@ -213,7 +213,6 @@ class ClientsPage(QWidget):
             self.count_label.setText(f"{count} visiteurs")
             self.clients_table.setRowCount(count)
             
-            # Définir la hauteur de chaque ligne
             for row in range(count):
                 self.clients_table.setRowHeight(row, 45)
             
@@ -331,7 +330,7 @@ class ClientsPage(QWidget):
             """, (client_id,))
             
             if not client:
-                QMessageBox.warning(self, "Erreur", "Client non trouvé.", QMessageBox.StandardButton.Ok)
+                MessageBox.warning(self, "Erreur", "Client non trouvé.")
                 return
             
             dialog = QDialog(self)
@@ -546,7 +545,7 @@ class ClientsPage(QWidget):
             dialog.exec()
             
         except Exception as e:
-            QMessageBox.critical(self, "❌ Erreur", f"Erreur: {str(e)}", QMessageBox.StandardButton.Ok)
+            MessageBox.critical(self, "❌ Erreur", f"Erreur: {str(e)}")
     
     def edit_client(self, client_id):
         try:
@@ -554,17 +553,15 @@ class ClientsPage(QWidget):
             if client:
                 self.show_edit_client_form(client)
             else:
-                QMessageBox.warning(self, "Erreur", "Client non trouvé.", QMessageBox.StandardButton.Ok)
+                MessageBox.warning(self, "Erreur", "Client non trouvé.")
         except Exception as e:
-            QMessageBox.critical(self, "❌ Erreur", f"Erreur: {str(e)}", QMessageBox.StandardButton.Ok)
+            MessageBox.critical(self, "❌ Erreur", f"Erreur: {str(e)}")
     
     def delete_client(self, client_id, nom, prenom):
-        reply = QMessageBox.question(
+        reply = MessageBox.question(
             self,
             "🗑️ Supprimer le client",
-            f"Êtes-vous sûr de vouloir supprimer {prenom} {nom} ?\n\n"
-            "⚠️ Cette action est irréversible.",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+            f"Êtes-vous sûr de vouloir supprimer {prenom} {nom} ?\n\n⚠️ Cette action est irréversible."
         )
         
         if reply == QMessageBox.StandardButton.Yes:
@@ -584,7 +581,7 @@ class ClientsPage(QWidget):
                 db.execute_query("DELETE FROM messages WHERE visiteur_id = %s", (client_id,))
                 db.execute_query("DELETE FROM visiteurs WHERE id = %s", (client_id,))
                 
-                QMessageBox.information(self, "✅ Succès", f"Client {prenom} {nom} supprimé.", QMessageBox.StandardButton.Ok)
+                MessageBox.information(self, "✅ Succès", f"Client {prenom} {nom} supprimé.")
                 self.load_clients()
                 
                 if self.parent_window:
@@ -592,7 +589,7 @@ class ClientsPage(QWidget):
                         self.parent_window.load_dashboard()
                     
             except Exception as e:
-                QMessageBox.critical(self, "❌ Erreur", f"Erreur: {str(e)}", QMessageBox.StandardButton.Ok)
+                MessageBox.critical(self, "❌ Erreur", f"Erreur: {str(e)}")
     
     def show_add_client_form(self):
         if not self.client_form_container:
