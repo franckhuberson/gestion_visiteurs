@@ -248,20 +248,34 @@ class SettingsPage(QWidget):
                 color: {self.COLORS['text']};
             }}
             
-            /* === BOUTONS AVEC COULEURS DIFFÉRENTES === */
+            /* === BOUTONS AVEC STYLE UNIFIÉ === */
+            QPushButton#saveBtn,
+            QPushButton#cancelBtn,
+            QPushButton#clearBtn {{
+                border: none;
+                border-radius: 12px;
+                padding: 12px 24px;
+                font-size: 14px;
+                font-weight: 600;
+                min-height: 44px;
+                min-width: 150px;
+                font-family: 'Segoe UI', Inter, sans-serif;
+                color: white;
+            }}
+            QPushButton#saveBtn:hover,
+            QPushButton#cancelBtn:hover,
+            QPushButton#clearBtn:hover {{
+                opacity: 0.95;
+            }}
+            QPushButton#saveBtn:pressed,
+            QPushButton#cancelBtn:pressed,
+            QPushButton#clearBtn:pressed {{
+                opacity: 0.9;
+            }}
             
             /* Bouton Enregistrer - Vert */
             QPushButton#saveBtn {{
                 background-color: {self.COLORS['success']};
-                color: white;
-                border: none;
-                border-radius: 12px;
-                padding: 14px 32px;
-                font-size: 15px;
-                font-weight: 600;
-                min-height: 48px;
-                min-width: 180px;
-                font-family: 'Segoe UI', Inter, sans-serif;
             }}
             QPushButton#saveBtn:hover {{
                 background-color: #16A34A;
@@ -273,15 +287,6 @@ class SettingsPage(QWidget):
             /* Bouton Annuler - Orange */
             QPushButton#cancelBtn {{
                 background-color: {self.COLORS['warning']};
-                color: white;
-                border: none;
-                border-radius: 12px;
-                padding: 14px 32px;
-                font-size: 15px;
-                font-weight: 600;
-                min-height: 48px;
-                min-width: 180px;
-                font-family: 'Segoe UI', Inter, sans-serif;
             }}
             QPushButton#cancelBtn:hover {{
                 background-color: #D97706;
@@ -293,15 +298,6 @@ class SettingsPage(QWidget):
             /* Bouton Effacer - Rouge */
             QPushButton#clearBtn {{
                 background-color: {self.COLORS['danger']};
-                color: white;
-                border: none;
-                border-radius: 12px;
-                padding: 14px 32px;
-                font-size: 15px;
-                font-weight: 600;
-                min-height: 48px;
-                min-width: 180px;
-                font-family: 'Segoe UI', Inter, sans-serif;
             }}
             QPushButton#clearBtn:hover {{
                 background-color: #DC2626;
@@ -498,18 +494,81 @@ class SettingsPage(QWidget):
         # Bouton Effacer - Rouge
         self.btn_clear = QPushButton("🗑️ Effacer")
         self.btn_clear.setObjectName("clearBtn")
+        self.btn_clear.setStyleSheet("""
+            QPushButton {
+                background-color: #EF4444;
+                color: #FFFFFF;
+                border: none;
+                border-radius: 12px;
+                padding: 12px 24px;
+                font-size: 14px;
+                font-weight: 600;
+                min-height: 44px;
+                min-width: 150px;
+            }
+            QPushButton:hover {
+                background-color: #DC2626;
+                color: #FFFFFF;
+            }
+            QPushButton:pressed {
+                background-color: #B91C1C;
+                color: #FFFFFF;
+            }
+        """)
         self.btn_clear.clicked.connect(self.clear_fields)
         btn_layout.addWidget(self.btn_clear)
         
         # Bouton Annuler - Orange
         self.btn_cancel = QPushButton("✖️ Annuler")
         self.btn_cancel.setObjectName("cancelBtn")
+        self.btn_cancel.setStyleSheet("""
+            QPushButton {
+                background-color: #F1F5F9;
+                color: #475569;
+                border: none;
+                border-radius: 12px;
+                padding: 12px 24px;
+                font-size: 14px;
+                font-weight: 600;
+                min-height: 44px;
+                min-width: 150px;
+            }
+            QPushButton:hover {
+                background-color: #E2E8F0;
+                color: #334155;
+            }
+            QPushButton:pressed {
+                background-color: #CBD5E1;
+                color: #334155;
+            }
+        """)
         self.btn_cancel.clicked.connect(self.clear_fields)
         btn_layout.addWidget(self.btn_cancel)
         
         # Bouton Enregistrer - Vert
         self.btn_save = QPushButton("💾 Enregistrer")
         self.btn_save.setObjectName("saveBtn")
+        self.btn_save.setStyleSheet("""
+            QPushButton {
+                background-color: #22C55E;
+                color: #FFFFFF;
+                border: none;
+                border-radius: 12px;
+                padding: 12px 24px;
+                font-size: 14px;
+                font-weight: 600;
+                min-height: 44px;
+                min-width: 150px;
+            }
+            QPushButton:hover {
+                background-color: #16A34A;
+                color: #FFFFFF;
+            }
+            QPushButton:pressed {
+                background-color: #15803D;
+                color: #FFFFFF;
+            }
+        """)
         self.btn_save.clicked.connect(self.change_password)
         btn_layout.addWidget(self.btn_save)
         

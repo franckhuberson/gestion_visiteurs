@@ -32,24 +32,25 @@ except ImportError:
 
 
 class ClientsPage(QWidget):
-    """Page Gestion des clients - Design professionnel"""
+    """Page Gestion des clients - Style SIGB-CI"""
     
-    # Couleurs harmonisées avec main_window
+    # Couleurs harmonisées avec le design SIGB-CI
     COLORS = {
-        'primary': '#4F46E5',
-        'primary_dark': '#4338CA',
-        'primary_light': '#EEF2FF',
-        'secondary': '#7C3AED',
+        'primary': '#2563EB',
+        'primary_light': '#3B82F6',
+        'primary_dark': '#1D4ED8',
+        'success': '#22C55E',
         'warning': '#F59E0B',
-        'success': '#10B981',
         'danger': '#EF4444',
         'info': '#3B82F6',
-        'text': '#0F172A',
-        'text_secondary': '#64748B',
-        'border': '#E8ECF1',
-        'bg': '#F8FAFC',
+        'text': '#111827',
+        'text_secondary': '#6B7280',
+        'text_light': '#9CA3AF',
+        'border': '#E5E7EB',
+        'bg': '#F5F7FA',
         'white': '#FFFFFF',
-        'hover': '#FAFBFC',
+        'card_bg': '#FFFFFF',
+        'shadow': 'rgba(15, 23, 42, 0.08)',
     }
     
     client_saved = Signal()
@@ -66,91 +67,77 @@ class ClientsPage(QWidget):
         self.setup_ui()
         self.load_clients()
     
-    def setup_ui(self):
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-        
-        self.client_stack = QStackedWidget()
-        
-        list_widget = QWidget()
-        list_layout = QVBoxLayout(list_widget)
-        list_layout.setContentsMargins(20, 20, 20, 20)
-        list_layout.setSpacing(16)
-        
-        # === BARRE D'ACTIONS ===
-        actions = QHBoxLayout()
-        actions.setSpacing(12)
-        
-        # Bouton Nouveau client avec icône
-        btn_new = QPushButton()
-        btn_new.setObjectName("actionBtn")
-        btn_new.setStyleSheet(f"""
+    def apply_styles(self):
+        """Applique les styles CSS - Style SIGB-CI"""
+        self.setStyleSheet(f"""
+            QWidget#clientsContainer {{
+                background: transparent;
+            }}
+            
+            /* En-tête */
+            QFrame#header {{
+                background: {self.COLORS['white']};
+                border-bottom: 1px solid {self.COLORS['border']};
+                padding: 16px 32px;
+            }}
+            
+            QLabel#sectionTitle {{
+                font-size: 24px;
+                font-weight: 700;
+                color: {self.COLORS['text']};
+                background: transparent;
+                letter-spacing: -0.3px;
+            }}
+            QLabel#sectionSubtitle {{
+                font-size: 14px;
+                font-weight: 400;
+                color: {self.COLORS['text_secondary']};
+                background: transparent;
+            }}
+            
+            /* Bouton Nouveau client */
             QPushButton#actionBtn {{
                 background: {self.COLORS['primary']};
                 color: white;
                 border: none;
-                border-radius: 10px;
+                border-radius: 12px;
                 padding: 10px 22px;
                 font-weight: 600;
-                font-size: 13px;
-                min-height: 38px;
+                font-size: 14px;
+                min-height: 40px;
+                font-family: 'Segoe UI', Inter, sans-serif;
             }}
-            QPushButton#actionBtn:hover {{ 
-                background: {self.COLORS['primary_dark']}; 
+            QPushButton#actionBtn:hover {{
+                background: {self.COLORS['primary_light']};
             }}
-        """)
-        if HAS_QT_AWESOME:
-            icon = qta.icon('fa5s.user-plus', color='white')
-            btn_new.setIcon(icon)
-            btn_new.setIconSize(QSize(16, 16))
-            btn_new.setText("  Nouveau client")
-        else:
-            btn_new.setText("➕ Nouveau client")
-        btn_new.clicked.connect(self.show_add_client_form)
-        actions.addWidget(btn_new)
-        
-        actions.addStretch()
-        
-        # Compteur de clients
-        self.count_label = QLabel("0 visiteurs")
-        self.count_label.setObjectName("countLabel")
-        self.count_label.setStyleSheet(f"""
-            color: {self.COLORS['text_secondary']};
-            font-size: 14px;
-            font-weight: 500;
-            padding: 4px 12px;
-            background: {self.COLORS['bg']};
-            border-radius: 8px;
-        """)
-        actions.addWidget(self.count_label)
-        
-        list_layout.addLayout(actions)
-        
-        # === TABLEAU AVEC HAUTEUR DE LIGNE AUGMENTÉE ===
-        self.clients_table = QTableWidget()
-        self.clients_table.setColumnCount(7)
-        self.clients_table.setHorizontalHeaderLabels(["Nom", "Prénom", "Email", "Téléphone", "Profession", "Date", "Actions"])
-        
-        # Définir la hauteur des lignes
-        self.clients_table.verticalHeader().setDefaultSectionSize(45)
-        self.clients_table.verticalHeader().setVisible(False)
-        
-        self.clients_table.setStyleSheet(f"""
+            QPushButton#actionBtn:pressed {{
+                background: {self.COLORS['primary_dark']};
+            }}
+            
+            QLabel#countLabel {{
+                color: {self.COLORS['text_secondary']};
+                font-size: 14px;
+                font-weight: 500;
+                padding: 4px 12px;
+                background: {self.COLORS['bg']};
+                border-radius: 8px;
+            }}
+            
+            /* Tableau */
             QTableWidget {{
                 background: {self.COLORS['white']};
                 border: 1px solid {self.COLORS['border']};
-                border-radius: 16px;
+                border-radius: 12px;
                 gridline-color: #F1F5F9;
             }}
             QTableWidget::item {{
-                padding: 6px 12px;
+                padding: 12px 16px;
                 border: none;
                 color: {self.COLORS['text']};
                 background: transparent;
             }}
             QTableWidget::item:selected {{
-                background: {self.COLORS['primary_light']};
+                background: #EEF2FF;
                 color: {self.COLORS['text']};
             }}
             QHeaderView::section {{
@@ -166,32 +153,95 @@ class ClientsPage(QWidget):
                 text-align: center;
             }}
             QHeaderView::section:first {{
-                border-radius: 16px 0 0 0;
+                border-radius: 12px 0 0 0;
             }}
             QHeaderView::section:last {{
-                border-radius: 0 16px 0 0;
+                border-radius: 0 12px 0 0;
+            }}
+            
+            /* Form Container */
+            QFrame#formContainer {{
+                background: {self.COLORS['bg']};
+                border-radius: 16px;
+                padding: 8px;
             }}
         """)
+
+    def setup_ui(self):
+        self.setObjectName("clientsContainer")
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        
+        self.client_stack = QStackedWidget()
+        
+        list_widget = QWidget()
+        list_layout = QVBoxLayout(list_widget)
+        list_layout.setContentsMargins(0, 0, 0, 0)
+        list_layout.setSpacing(0)
+        
+        header = QFrame()
+        header.setObjectName("header")
+        header_layout = QHBoxLayout(header)
+        header_layout.setContentsMargins(32, 16, 32, 16)
+        
+        header_left = QVBoxLayout()
+        header_left.setSpacing(2)
+        
+        title = QLabel("👤 Clients")
+        title.setObjectName("sectionTitle")
+        header_left.addWidget(title)
+        
+        subtitle = QLabel("Gestion des clients et visiteurs")
+        subtitle.setObjectName("sectionSubtitle")
+        header_left.addWidget(subtitle)
+        
+        header_layout.addLayout(header_left)
+        header_layout.addStretch()
+        
+        actions = QHBoxLayout()
+        actions.setSpacing(12)
+        
+        btn_new = QPushButton("➕ Nouveau client")
+        btn_new.setObjectName("actionBtn")
+        btn_new.clicked.connect(self.show_add_client_form)
+        actions.addWidget(btn_new)
+        
+        actions.addStretch()
+        
+        self.count_label = QLabel("0 visiteurs")
+        self.count_label.setObjectName("countLabel")
+        actions.addWidget(self.count_label)
+        
+        header_layout.addLayout(actions)
+        list_layout.addWidget(header)
+        
+        content_widget = QWidget()
+        content_widget.setStyleSheet("background: transparent;")
+        content_layout = QVBoxLayout(content_widget)
+        content_layout.setContentsMargins(32, 20, 32, 32)
+        content_layout.setSpacing(16)
+        
+        self.clients_table = QTableWidget()
+        self.clients_table.setColumnCount(7)
+        self.clients_table.setHorizontalHeaderLabels(["Nom", "Prénom", "Email", "Téléphone", "Profession", "Date", "Actions"])
+        self.clients_table.verticalHeader().setDefaultSectionSize(45)
+        self.clients_table.verticalHeader().setVisible(False)
         self.clients_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.clients_table.setShowGrid(False)
         self.clients_table.setMinimumHeight(320)
-        
         self.clients_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.clients_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.clients_table.setAlternatingRowColors(False)
         
-        list_layout.addWidget(self.clients_table)
+        content_layout.addWidget(self.clients_table)
         
-        # === FORMULAIRE ===
-        self.client_form_container = QWidget()
+        list_layout.addWidget(content_widget)
+        
+        self.client_form_container = QFrame()
         self.client_form_container.setObjectName("formContainer")
-        self.client_form_container.setStyleSheet(f"""
-            background: {self.COLORS['bg']};
-            border-radius: 12px;
-            padding: 8px;
-        """)
         form_layout = QVBoxLayout(self.client_form_container)
-        form_layout.setContentsMargins(16, 16, 16, 16)
+        form_layout.setContentsMargins(0, 0, 0, 0)
         form_layout.setSpacing(0)
         self.client_form_container.hide()
         
@@ -199,6 +249,8 @@ class ClientsPage(QWidget):
         self.client_stack.addWidget(self.client_form_container)
         
         layout.addWidget(self.client_stack)
+        
+        self.apply_styles()
     
     def load_clients(self):
         try:
