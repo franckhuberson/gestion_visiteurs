@@ -730,8 +730,11 @@ class DemandesPage(QWidget):
         return ', '.join(piece_files) if piece_files else 'Aucune'
     
     def get_demandes_data(self):
+        """Récupère les données pour l'export Excel en respectant le filtre actif."""
         try:
-            demandes = db.execute_query("""
+            filter_text = self.combo_filter.currentText() if hasattr(self, 'combo_filter') else "Tous"
+            
+            query = """
                 SELECT 
                     d.visiteur_id,
                     v.nom as client_nom, 
@@ -745,9 +748,26 @@ class DemandesPage(QWidget):
                     d.date_creation
                 FROM demandes d
                 JOIN visiteurs v ON d.visiteur_id = v.id
-                ORDER BY d.date_creation DESC
-                LIMIT 1000
-            """)
+            """
+            
+            conditions = []
+            params = []
+            
+            if filter_text == "En attente":
+                conditions.append("d.statut = 'en_attente'")
+            elif filter_text == "En cours":
+                conditions.append("d.statut = 'en_cours'")
+            elif filter_text == "Traité":
+                conditions.append("d.statut = 'traite'")
+            elif filter_text == "Annulé":
+                conditions.append("d.statut = 'annule'")
+            
+            if conditions:
+                query += " WHERE " + " AND ".join(conditions)
+            
+            query += " ORDER BY d.date_creation DESC LIMIT 1000"
+            
+            demandes = db.execute_query(query, tuple(params) if params else None)
             
             if not demandes:
                 return []

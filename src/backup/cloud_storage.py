@@ -1,13 +1,16 @@
 """
 Service de sauvegarde cloud - Google Drive (OAuth)
+- Gestion automatique du rafraîchissement du token
+- Boucle de réessai en cas d'erreur réseau
 """
 import os
 import pickle
+import sys
+import time
 from pathlib import Path
 from typing import Optional, Dict, Any
 
 # Forcer l'encodage UTF-8 pour la console Windows
-import sys
 if sys.platform == 'win32':
     try:
         sys.stdout.reconfigure(encoding='utf-8', errors='replace')
@@ -25,30 +28,37 @@ SCOPES = ['https://www.googleapis.com/auth/drive.file']
 
 
 class GoogleDriveStorage:
-    """Gestionnaire de sauvegarde Google Drive (OAuth)"""
+    """Gestionnaire de sauvegarde Google Drive avec auto-refresh et retry"""
     
     def __init__(self):
         self.service = None
         self.folder_id = None
         self.creds = None
-        self.creds_path = Path('data/credentials.json')
-        self.token_path = Path('data/token.pickle')
+        
+        # Création automatique du dossier data si absent
+        self.data_dir = Path('data')
+        if not self.data_dir.exists():
+            self.data_dir.mkdir(parents=True, exist_ok=True)
+            
+        self.creds_path = self.data_dir / 'credentials.json'
+        self.token_path = self.data_dir / 'token.pickle'
         
         self.authenticate()
     
     def authenticate(self):
+        """Authentifie et gère automatiquement le rafraîchissement du token"""
         try:
             if not self.creds_path.exists():
                 print("=" * 60)
                 print("[ERREUR] FICHIER credentials.json MANQUANT")
                 print("=" * 60)
-                print(f"\n[INFO] Le fichier doit etre place ici:")
+                print(f"\n[INFO] Le fichier doit être placé ici:")
                 print(f"   {self.creds_path.absolute()}")
                 print("\n[INFO] Instructions:")
                 print("   1. Allez sur https://console.cloud.google.com/")
                 print("   2. API et services -> Identifiants")
-                print("   3. Creez un ID client OAuth 2.0 (Application de bureau)")
-                print("   4. Telechargez la cle JSON")
+                print("   3. Créez un ID client OAuth 2.0 (Application de bureau)")
+                print("   4. Téléchargez la clé JSON")
                 print("   5. Renommez en credentials.json")
                 print("   6. Placez-le dans le dossier data/")
                 print("=" * 60)
@@ -56,28 +66,40 @@ class GoogleDriveStorage:
             
             # Charger les tokens existants
             if self.token_path.exists():
-                with open(self.token_path, 'rb') as token:
-                    self.creds = pickle.load(token)
+                try:
+                    with open(self.token_path, 'rb') as token:
+                        self.creds = pickle.load(token)
+                except Exception:
+                    self.token_path.unlink(missing_ok=True)
+                    self.creds = None
             
-            # Si les tokens sont invalides, les rafraichir ou les recreer
+            # Auto-refresh du token
             if not self.creds or not self.creds.valid:
                 if self.creds and self.creds.expired and self.creds.refresh_token:
-                    self.creds.refresh(Request())
-                else:
+                    try:
+                        print("[INFO] Token expiré. Rafraîchissement automatique...")
+                        self.creds.refresh(Request())
+                        print("[SUCCES] Token rafraîchi.")
+                    except Exception as refresh_error:
+                        print(f"[INFO] Échec rafraîchissement ({refresh_error}). Réauthentification nécessaire.")
+                        self.token_path.unlink(missing_ok=True)
+                        self.creds = None
+                
+                if not self.creds or not self.creds.valid:
+                    print("[INFO] Authentification initiale via navigateur...")
                     flow = InstalledAppFlow.from_client_secrets_file(
                         str(self.creds_path), SCOPES
                     )
-                    # Le navigateur s'ouvrira pour l'authentification
                     self.creds = flow.run_local_server(port=0)
+                    print("[SUCCES] Authentification terminée.")
                 
-                # Sauvegarder le token pour la prochaine fois
                 with open(self.token_path, 'wb') as token:
                     pickle.dump(self.creds, token)
             
             self.service = build('drive', 'v3', credentials=self.creds)
             self.folder_id = self.create_or_get_folder()
             
-            print("[SUCCES] Google Drive connecte avec succes (OAuth)")
+            print("[SUCCES] Google Drive connecté avec succès (OAuth)")
             return True
             
         except Exception as e:
@@ -85,7 +107,7 @@ class GoogleDriveStorage:
             return False
     
     def create_or_get_folder(self) -> Optional[str]:
-        """Cree ou recupere le dossier de sauvegarde 'SIGB-CI_Backups'"""
+        """Crée ou récupère le dossier de sauvegarde 'SIGB-CI_Backups'"""
         try:
             results = self.service.files().list(
                 q="name='SIGB-CI_Backups' and mimeType='application/vnd.google-apps.folder' and trashed=false",
@@ -95,7 +117,7 @@ class GoogleDriveStorage:
             folders = results.get('files', [])
             
             if folders:
-                print(f"[INFO] Dossier trouve: SIGB-CI_Backups")
+                print(f"[INFO] Dossier trouvé: SIGB-CI_Backups")
                 return folders[0]['id']
             
             file_metadata = {
@@ -108,55 +130,79 @@ class GoogleDriveStorage:
             ).execute()
             
             folder_id = folder.get('id')
-            print(f"[INFO] Dossier cree: SIGB-CI_Backups")
+            print(f"[INFO] Dossier créé: SIGB-CI_Backups")
             return folder_id
             
         except Exception as e:
-            print(f"[ERREUR] Creation dossier: {e}")
+            print(f"[ERREUR] Création dossier: {e}")
             return None
     
     def upload_file(self, filepath: Path, filename: str) -> Dict[str, Any]:
-        try:
-            if not self.service:
-                return {'success': False, 'message': 'Service non authentifie'}
-            
-            if not self.folder_id:
-                return {'success': False, 'message': 'Dossier non trouve'}
-            
-            media = MediaFileUpload(
-                str(filepath),
-                mimetype='application/zip',
-                resumable=True
-            )
-            
-            file_metadata = {
-                'name': filename,
-                'parents': [self.folder_id]
-            }
-            
-            file = self.service.files().create(
-                body=file_metadata,
-                media_body=media,
-                fields='id, name, webViewLink, size'
-            ).execute()
-            
-            print(f"[SUCCES] Fichier uploade: {filename}")
-            
-            return {
-                'success': True,
-                'message': 'Fichier uploade avec succes',
-                'file_id': file.get('id'),
-                'name': file.get('name'),
-                'link': file.get('webViewLink')
-            }
-            
-        except HttpError as e:
-            error_msg = str(e)
-            print(f"[ERREUR] Upload: {error_msg}")
-            return {'success': False, 'message': error_msg}
-        except Exception as e:
-            print(f"[ERREUR] Upload: {e}")
-            return {'success': False, 'message': str(e)}
+        """Upload un fichier avec gestion d'erreur réseau et 3 tentatives"""
+        max_retries = 3
+        
+        for attempt in range(max_retries):
+            try:
+                if not self.service:
+                    return {'success': False, 'message': 'Service non authentifié'}
+                
+                if not self.folder_id:
+                    return {'success': False, 'message': 'Dossier non trouvé'}
+                
+                # Vérifier le token avant upload
+                if self.creds and self.creds.expired and self.creds.refresh_token:
+                    try:
+                        self.creds.refresh(Request())
+                    except Exception:
+                        pass
+
+                media = MediaFileUpload(
+                    str(filepath),
+                    mimetype='application/zip',
+                    resumable=True
+                )
+                
+                file_metadata = {
+                    'name': filename,
+                    'parents': [self.folder_id]
+                }
+                
+                try:
+                    file = self.service.files().create(
+                        body=file_metadata,
+                        media_body=media,
+                        fields='id, name, webViewLink, size'
+                    ).execute()
+                    
+                    print(f"[SUCCES] Fichier uploadé: {filename}")
+                    return {
+                        'success': True,
+                        'message': 'Fichier uploadé avec succès',
+                        'file_id': file.get('id'),
+                        'name': file.get('name'),
+                        'link': file.get('webViewLink')
+                    }
+                    
+                except HttpError as e:
+                    if e.resp.status == 401:
+                        print("[INFO] Erreur 401. Rafraîchissement du token...")
+                        self.creds.refresh(Request())
+                        self.service = build('drive', 'v3', credentials=self.creds)
+                        continue  # On réessaye immédiatement
+                    else:
+                        raise e
+                        
+            except (ConnectionError, TimeoutError, Exception) as e:
+                # Erreur réseau (comme RemoteDisconnected)
+                print(f"[AVERTISSEMENT] Tentative {attempt + 1}/{max_retries} échouée: {e}")
+                if attempt < max_retries - 1:
+                    time.sleep(2)  # Attendre 2 secondes avant de réessayer
+                    continue
+                else:
+                    print(f"[ERREUR] Échec définitif après {max_retries} tentatives.")
+                    return {'success': False, 'message': str(e)}
+        
+        return {'success': False, 'message': 'Échec inconnu après retry'}
     
     def list_backups(self, limit: int = 20) -> list:
         try:
@@ -188,17 +234,20 @@ class GoogleDriveStorage:
     
     def download_file(self, file_id: str, destination: Path) -> bool:
         try:
+            if not self.service:
+                return False
+            
             request = self.service.files().get_media(fileId=file_id)
             
             with open(destination, 'wb') as f:
                 downloader = request.execute()
                 f.write(downloader)
             
-            print(f"[SUCCES] Fichier telecharge: {destination}")
+            print(f"[SUCCES] Fichier téléchargé: {destination}")
             return True
             
         except Exception as e:
-            print(f"[ERREUR] Telechargement: {e}")
+            print(f"[ERREUR] Téléchargement: {e}")
             return False
 
 
