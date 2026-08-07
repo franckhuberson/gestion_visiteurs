@@ -11,7 +11,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 import os
 
-# Charger les variables d'environnement
+# Charger les variables d'environnement (si le fichier existe)
 load_dotenv()
 
 logger = logging.getLogger(__name__)
@@ -30,12 +30,14 @@ class DatabaseConnection:
         return cls._instance
     
     def __init__(self):
+        # CORRECTION ICI : Utilisation d'un mot de passe par défaut pour la production
         self.db_config = {
             'host': os.getenv('DB_HOST', 'localhost'),
             'port': int(os.getenv('DB_PORT', 5432)),
             'dbname': os.getenv('DB_NAME', 'sigb_visiteurs'),
             'user': os.getenv('DB_USER', 'sigb_admin'),
-            'password': os.getenv('DB_PASSWORD', '')
+            # Si la variable d'env est absente, on utilise 'Admin123!' (le même que dans l'installateur)
+            'password': os.getenv('DB_PASSWORD', 'Admin123!')
         }
         
         # Valider la configuration

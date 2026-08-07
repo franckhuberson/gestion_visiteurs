@@ -15,11 +15,15 @@ from src.utils.first_run import first_run
 from src.gui.setup_wizard import SetupWizard
 from src.gui.login_window import LoginWindow
 from src.gui.style import apply_global_app_style
+from src.utils.app_container import ApplicationContainer
 
 
 def main():
     app = QApplication(sys.argv)
     apply_global_app_style(app)
+    
+    # Créer le conteneur invisible
+    container = ApplicationContainer()
     
     # Vérifier si c'est le premier lancement
     if first_run.is_first_run():
@@ -29,8 +33,7 @@ def main():
         
         if result == QWizard.accepted:
             # Configuration réussie, lancer la connexion
-            window = LoginWindow()
-            window.show()
+            container.show_login()
         else:
             # Configuration annulée ou échouée
             QMessageBox.critical(
@@ -42,12 +45,11 @@ def main():
             sys.exit(1)
     else:
         # Lancer directement la connexion
-        window = LoginWindow()
-        window.show()
+        container.show_login()
     
+    # Lancer la boucle événementielle
     sys.exit(app.exec())
 
 
 if __name__ == "__main__":
     main()
-

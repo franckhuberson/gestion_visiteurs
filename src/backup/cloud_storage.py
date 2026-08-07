@@ -1,7 +1,7 @@
 """
 Service de sauvegarde cloud - Google Drive (OAuth)
 - Gestion automatique du rafraîchissement du token
-- Boucle de réessai en cas d'erreur réseau
+- Vérification systématique avant chaque upload
 """
 import os
 import pickle
@@ -143,18 +143,29 @@ class GoogleDriveStorage:
         
         for attempt in range(max_retries):
             try:
-                if not self.service:
-                    return {'success': False, 'message': 'Service non authentifié'}
+                # === VÉRIFICATION DE SÉCURITÉ AVANT CHAQUE TENTATIVE ===
+                if not self.creds_path.exists():
+                    return {
+                        'success': False, 
+                        'message': 'Fichier credentials.json manquant dans le dossier data/. Veuillez le placer manuellement.'
+                    }
                 
-                if not self.folder_id:
-                    return {'success': False, 'message': 'Dossier non trouvé'}
+                if not self.service or not self.creds or not self.creds.valid:
+                    print("[INFO] Service non authentifié détecté. Lancement de l'authentification...")
+                    self.authenticate()  # Force une ré-authentification complète
+                    
+                    # Si après authentification le service est toujours None
+                    if not self.service:
+                        return {'success': False, 'message': 'Impossible de se connecter à Google Drive. Vérifiez le fichier credentials.json'}
                 
-                # Vérifier le token avant upload
+                # Vérifier le token avant upload (dernière vérification)
                 if self.creds and self.creds.expired and self.creds.refresh_token:
                     try:
+                        print("[INFO] Token expiré, rafraîchissement automatique...")
                         self.creds.refresh(Request())
                     except Exception:
                         pass
+                # ========================================================
 
                 media = MediaFileUpload(
                     str(filepath),
@@ -185,10 +196,19 @@ class GoogleDriveStorage:
                     
                 except HttpError as e:
                     if e.resp.status == 401:
-                        print("[INFO] Erreur 401. Rafraîchissement du token...")
-                        self.creds.refresh(Request())
-                        self.service = build('drive', 'v3', credentials=self.creds)
-                        continue  # On réessaye immédiatement
+                        print("[INFO] Erreur 401. Suppression du token corrompu et réauthentification...")
+                        # Supprimer le token corrompu
+                        if self.token_path.exists():
+                            self.token_path.unlink(missing_ok=True)
+                        
+                        # Forcer une nouvelle authentification
+                        self.authenticate()
+                        
+                        # Si l'authentification a échoué, on arrête
+                        if not self.service:
+                            return {'success': False, 'message': 'Erreur d\'authentification Google Drive. Vérifiez vos identifiants.'}
+                        
+                        continue  # On réessaye immédiatement avec le nouveau token
                     else:
                         raise e
                         

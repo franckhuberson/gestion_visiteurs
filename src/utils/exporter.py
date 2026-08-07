@@ -28,7 +28,7 @@ class Exporter:
             if isinstance(data, list) and len(data) > 0 and isinstance(data[0], dict):
                 df = pd.DataFrame(data)
             elif hasattr(data, 'to_excel'):
-                data.to_excel(filename, index=False)
+                data.to_excel(filename, index=False) # type: ignore
                 return filename
             elif isinstance(data, dict):
                 df = pd.DataFrame([data])
@@ -70,6 +70,7 @@ class Exporter:
             
             wb = Workbook()
             ws = wb.active
+            assert ws is not None
             ws.title = "Demandes"
             
             row = 1
@@ -79,6 +80,7 @@ class Exporter:
             col_letters = [chr(ord('A') + i) for i in range(nb_cols)]
             
             if titre:
+                assert ws is not None
                 ws.merge_cells(f'A{row}:{col_letters[-1]}{row}')
                 cell = ws.cell(row=row, column=1, value=titre)
                 cell.font = Font(size=16, bold=True, color="0F172A")
@@ -122,7 +124,7 @@ class Exporter:
                         if cell_value:
                             max_length = max(max_length, len(str(cell_value)))
                     adjusted_width = min(max(max_length + 4, 12), 50)
-                    column_letter = ws.cell(row=data_start_row, column=col).column_letter
+                    column_letter = ws.cell(row=data_start_row, column=col).column_letter # type: ignore
                     ws.column_dimensions[column_letter].width = adjusted_width
             else:
                 df = pd.DataFrame(demandes)

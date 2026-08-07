@@ -176,6 +176,9 @@ L'équipe {entreprise}"""
     
     @staticmethod
     def _send_email(email: str, subject: str, message: str) -> bool:
+        """
+        Envoie un email en utilisant le port 465 (SSL) pour une compatibilité Gmail maximale
+        """
         try:
             if not NotificationService.SMTP_USER or not NotificationService.SMTP_PASSWORD:
                 print(f"📧 [SIMULATION] Email envoyé à {email}")
@@ -193,17 +196,19 @@ L'équipe {entreprise}"""
             msg['Subject'] = subject
             msg.attach(MIMEText(message, 'plain'))
             
-            server = smtplib.SMTP(NotificationService.SMTP_HOST, NotificationService.SMTP_PORT)
-            server.starttls()
+            # === CORRECTION ULTIME : Utilisation du port 465 avec SMTP_SSL ===
+            # Ce protocole contourne les blocages de pare-feu et les restrictions Gmail
+            server = smtplib.SMTP_SSL(NotificationService.SMTP_HOST, 465)
             server.login(NotificationService.SMTP_USER, NotificationService.SMTP_PASSWORD)
             server.send_message(msg)
             server.quit()
+            # ================================================================
             
-            print(f"✅ Email envoyé à {email}")
+            print(f"✅ Email envoyé avec succès à {email}")
             return True
             
         except Exception as e:
-            print(f"❌ Erreur envoi email: {e}")
+            print(f"❌ Erreur envoi email vers {email}: {e}")
             return False
     
     @staticmethod

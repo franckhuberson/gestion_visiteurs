@@ -1,0 +1,6 @@
+SIGB-CI - Logiciel de Gestion
+Copyright (c) [KANGAH KOUADIO FRANCK HUBERSON/SIGB-CI]
+
+Ce logiciel est fourni "tel quel", sans garantie d'aucune sorte.
+L'utilisateur est seul responsable de l'utilisation qui en est faite.
+Toute reproduction ou distribution sans autorisation est interdite.

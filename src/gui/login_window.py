@@ -12,7 +12,9 @@ from dotenv import load_dotenv
 
 # Forcer l'encodage UTF-8 pour la console
 if sys.platform == 'win32':
-    sys.stdout.reconfigure(encoding='utf-8', errors='replace') # type: ignore
+    # CORRECTION ICI : Vérification que sys.stdout n'est pas None avant de le reconfigurer
+    if sys.stdout is not None:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace') # type: ignore
 
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -32,6 +34,8 @@ if project_root not in sys.path:
 from src.database.connexion import db
 from src.security.hashing import hash_password, verify_password
 from src.security.auth import auth  # Importer auth
+
+from src.utils.app_container import ApplicationContainer
 
 
 class PasswordLineEdit(QWidget):
@@ -561,30 +565,22 @@ class LoginWindow(QMainWindow):
             print(f"Connexion reussie pour {email}")
             print(f"[INFO] Utilisateur connecté: {auth.current_user.email if auth.current_user else 'Inconnu'}")
             
-            # Fermer la fenêtre de connexion
-            self.close()
+            # === CORRECTION DÉFINITIVE : Fermer la connexion et demander au conteneur d'ouvrir MainWindow ===
+            self.close()  # On peut fermer proprement la fenêtre de connexion
+            self.deleteLater()  # La supprime de la mémoire
             
-            # Importer et ouvrir la fenêtre principale
-            try:
-                from src.gui.main_window import MainWindow
-                self.main_window = MainWindow()
-                self.main_window.show()
-            except ImportError as e:
-                print(f"Erreur d'importation de MainWindow: {e}")
+            # Appeler la méthode du conteneur parent pour ouvrir MainWindow
+            parent_window = self.parent()
+            if parent_window and isinstance(parent_window, ApplicationContainer):
+                parent_window.show_main_window()
+            else:
+                # Fallback si on est en mode développement
                 try:
-                    from gui.main_window import MainWindow
-                    self.main_window = MainWindow()
-                    self.main_window.show()
-                except ImportError as e2:
-                    print(f"Erreur d'importation alternative: {e2}")
-                    QMessageBox.critical(
-                        self,
-                        "Erreur",
-                        f"Impossible d'ouvrir la fenetre principale.\n\n"
-                        f"Erreur: {e}",
-                        QMessageBox.StandardButton.Ok
-                    )
-                    self.show()
+                    from src.gui.main_window import MainWindow
+                    main_window = MainWindow()
+                    main_window.show()
+                except Exception:
+                    pass
                     
         except Exception as e:
             print(f"Erreur lors de la connexion: {e}")
@@ -842,7 +838,7 @@ class ResetPasswordDialog(QDialog):
         self.input_code.returnPressed.connect(btn_reset.click)
     
     def send_reset_code(self):
-        """Envoie le code de récupération par email"""
+        """Envoie le code de récupération par email avec gestion d'erreur professionnelle"""
         email = self.input_email.text().strip()
         
         self.lbl_error.setVisible(False)
@@ -854,154 +850,94 @@ class ResetPasswordDialog(QDialog):
             self.lbl_error.setVisible(True)
             return
         
-        # Vérifier si l'email existe dans la base
+        # 1. Vérifier si l'email existe dans la base
         user = db.execute_one("SELECT id, email FROM utilisateurs WHERE email = %s", (email,))
         
+        # SÉCURITÉ : On ne dit pas "Email inconnu", on dit "Si le compte existe, un email a été envoyé".
         if not user:
-            self.lbl_error.setText("Aucun compte associe a cette adresse email")
-            self.lbl_error.setVisible(True)
-            self.input_email.setProperty("error", True)
-            self.style().polish(self.input_email)
+            QMessageBox.information(
+                self,
+                "Vérification",
+                "Si cette adresse email est associée à un compte, un code de récupération vous a été envoyé.\n\nVeuillez vérifier votre boîte de réception."
+            )
             return
         
         # Générer un code à 6 chiffres
         self.reset_code = ''.join(random.choices(string.digits, k=6))
         self.reset_email = email
         
-        print(f"Code genere pour {email}: {self.reset_code}")
+        # 2. Envoyer l'email (avec gestion des erreurs)
+        success = self.send_reset_email(email, self.reset_code)
         
-        # Essayer d'envoyer l'email
-        try:
-            success = self.send_reset_email(email, self.reset_code)
-            
-            if success:
-                self.step_email_widget.setVisible(False)
-                self.step_code_widget.setVisible(True)
-                
-                QMessageBox.information(
-                    self,
-                    "Code envoye",
-                    f"Un code de recuperation a ete envoye a {email}.\n"
-                    "Veuillez verifier votre boite de reception.",
-                    QMessageBox.StandardButton.Ok
-                )
-                
-                self.input_code.setFocus()
-            else:
-                # Afficher le code si l'email n'a pas pu être envoyé
-                QMessageBox.information(
-                    self,
-                    "Code de recuperation",
-                    f"Code: {self.reset_code}\n\n"
-                    "L'email n'a pas pu etre envoye.\n"
-                    "Utilisez ce code pour continuer.",
-                    QMessageBox.StandardButton.Ok
-                )
-                self.step_email_widget.setVisible(False)
-                self.step_code_widget.setVisible(True)
-                
-        except Exception as e:
-            error_msg = f"Erreur: {str(e)}"
-            self.lbl_error.setText(error_msg)
-            self.lbl_error.setVisible(True)
-            print(f"Erreur: {e}")
-            
-            # Afficher le code quand même
-            QMessageBox.information(
-                self,
-                "Code de recuperation",
-                f"Code: {self.reset_code}\n\n"
-                "Utilisez ce code pour continuer.",
-                QMessageBox.StandardButton.Ok
-            )
+        if success:
             self.step_email_widget.setVisible(False)
             self.step_code_widget.setVisible(True)
+            QMessageBox.information(
+                self,
+                "Code envoyé",
+                f"Un code de récupération a été envoyé à {email}.\nVeuillez vérifier votre boîte de réception (pensez à vérifier les spams).",
+                QMessageBox.StandardButton.Ok
+            )
+            self.input_code.setFocus()
+        else:
+            # 3. En cas d'échec, on ne montre JAMAIS le code. On demande juste de réessayer.
+            QMessageBox.critical(
+                self,
+                "Erreur d'envoi",
+                "Impossible d'envoyer l'email pour le moment. Veuillez réessayer dans quelques minutes.\n\nSi le problème persiste, contactez le support technique.",
+                QMessageBox.StandardButton.Ok
+            )
     
     def send_reset_email(self, email, code):
-        """Envoie l'email avec le code de récupération"""
+        """Envoie l'email avec le code de récupération avec Timeout sécurisé"""
         try:
-            # Récupérer les paramètres SMTP depuis .env
             smtp_host = os.getenv('SMTP_HOST')
             smtp_port = int(os.getenv('SMTP_PORT', 587))
             sender_email = os.getenv('SMTP_USER')
             sender_password = os.getenv('SMTP_PASSWORD')
             
-            print(f"Tentative d'envoi a {email}")
-            print(f"   SMTP: {smtp_host}:{smtp_port}")
-            print(f"   Expediteur: {sender_email}")
-            
             if not smtp_host or not sender_email or not sender_password:
-                raise Exception("Configuration SMTP incomplete")
+                return False
             
-            # Créer le message
             msg = MIMEMultipart()
             msg['From'] = sender_email
             msg['To'] = email
-            msg['Subject'] = "Recuperation de mot de passe - SIGB-CI"
+            msg['Subject'] = "Récupération de mot de passe - SIGB-CI"
             
             body = f"""
 Bonjour,
 
-Vous avez demande la reinitialisation de votre mot de passe pour l'application SIGB-CI.
+Vous avez demandé la réinitialisation de votre mot de passe pour l'application SIGB-CI.
 
-Votre code de recuperation : {code}
+Votre code de récupération : {code}
 
 Ce code est valable 10 minutes.
 
-Si vous n'etes pas a l'origine de cette demande, ignorez cet email.
+Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.
 
 ---
-SIGB-CI - Systeme Integre de Gestion Bancaire
-Cote d'Ivoire
+SIGB-CI - Système Intégré de Gestion Bancaire
+Côte d'Ivoire
 """
-            
             msg.attach(MIMEText(body, 'plain'))
             
-            # Envoyer l'email
-            with smtplib.SMTP(smtp_host, smtp_port) as server:
+            # Envoi avec Timeout de 10 secondes
+            with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as server:
                 server.set_debuglevel(1)
                 server.starttls()
                 server.login(sender_email, sender_password)
                 server.send_message(msg)
             
-            print(f"Email envoye avec succes a {email}")
+            print(f"Email envoyé avec succès à {email}")
             return True
             
-        except smtplib.SMTPAuthenticationError as e:
-            print(f"Erreur d'authentification: {e}")
-            QMessageBox.critical(
-                self,
-                "Erreur d'authentification",
-                f"Impossible de se connecter au serveur SMTP.\n\n"
-                f"Verifiez que :\n"
-                f"1. L'email '{sender_email}' est correct\n" # type: ignore
-                f"2. Le mot de passe d'application est valide\n"
-                f"3. L'authentification a 2 facteurs est activee\n\n"
-                f"Code de recuperation: {code}\n"
-                f"Utilisez-le pour continuer."
-            )
+        except smtplib.SMTPAuthenticationError:
             return False
-            
-        except smtplib.SMTPException as e:
-            print(f"Erreur SMTP: {e}")
-            QMessageBox.critical(
-                self,
-                "Erreur SMTP",
-                f"Erreur lors de l'envoi: {str(e)}\n\n"
-                f"Code de recuperation: {code}\n"
-                f"Utilisez-le pour continuer."
-            )
+        except smtplib.SMTPException:
             return False
-            
-        except Exception as e:
-            print(f"Erreur inattendue: {e}")
-            QMessageBox.critical(
-                self,
-                "Erreur",
-                f"Erreur inattendue: {str(e)}\n\n"
-                f"Code de recuperation: {code}\n"
-                f"Utilisez-le pour continuer."
-            )
+        except (ConnectionError, TimeoutError):
+            return False
+        except Exception:
             return False
     
     def reset_password(self):
@@ -1029,8 +965,8 @@ Cote d'Ivoire
                 QMessageBox.warning(
                     self,
                     "Trop de tentatives",
-                    "Vous avez effectue trop de tentatives.\n\n"
-                    "Veuillez recommencer la procedure.",
+                    "Vous avez effectué trop de tentatives.\n\n"
+                    "Veuillez recommencer la procédure.",
                     QMessageBox.StandardButton.Ok
                 )
                 self.go_back()
@@ -1062,7 +998,7 @@ Cote d'Ivoire
             QMessageBox.information(
                 self,
                 "Succes",
-                "Votre mot de passe a ete reinitialise avec succes !\n\n"
+                "Votre mot de passe a été réinitialisé avec succès !\n\n"
                 "Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.",
                 QMessageBox.StandardButton.Ok
             )

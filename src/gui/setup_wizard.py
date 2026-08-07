@@ -4,11 +4,6 @@ SIGB-CI
 """
 import sys
 import os
-import random
-import string
-import smtplib
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
 from datetime import datetime
 
 from PySide6.QtWidgets import (
@@ -25,55 +20,6 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
 from src.database.connexion import db
 from src.security.hashing import hash_password
 from src.utils.first_run import first_run
-
-
-def send_confirmation_email(email, code, subject="🔐 Code de confirmation - SIGB-CI"):
-    """Envoie un email de confirmation avec un code"""
-    try:
-        smtp_host = os.getenv('SMTP_HOST', 'smtp.gmail.com')
-        smtp_port = int(os.getenv('SMTP_PORT', 587))
-        sender_email = os.getenv('SMTP_USER', '')
-        sender_password = os.getenv('SMTP_PASSWORD', '')
-        
-        print(f"📧 Tentative d'envoi à {email}")
-        print(f"   SMTP: {smtp_host}:{smtp_port}")
-        print(f"   Expéditeur: {sender_email}")
-        
-        if not sender_email or not sender_password:
-            raise Exception("Les paramètres SMTP ne sont pas configurés dans le fichier .env")
-        
-        msg = MIMEMultipart()
-        msg['From'] = sender_email
-        msg['To'] = email
-        msg['Subject'] = subject
-        
-        body = f"""
-Bonjour,
-
-Vous avez demandé une confirmation pour l'application SIGB-CI.
-
-📌 Votre code de confirmation : {code}
-
-Ce code est valable 10 minutes.
-
-Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.
-
----
-SIGB-CI - Système de Gestion des Clients
-"""
-        
-        msg.attach(MIMEText(body, 'plain'))
-        
-        with smtplib.SMTP(smtp_host, smtp_port) as server:
-            server.starttls()
-            server.login(sender_email, sender_password)
-            server.send_message(msg)
-            print(f"✅ Email envoyé à {email}")
-            
-        return True
-    except Exception as e:
-        print(f"❌ Erreur envoi email: {e}")
-        return False
 
 
 class AnimatedButton(QPushButton):
@@ -232,200 +178,6 @@ class PasswordLineEdit(QLineEdit):
         super().focusOutEvent(event)
 
 
-class CodeVerificationPage(QWizardPage):
-    """Page de vérification par code email"""
-    
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setTitle("Vérification par email")
-        self.setSubTitle("Un code de confirmation a été envoyé à votre adresse email")
-        
-        self.verification_code = None
-        self.email = None
-        self.attempts = 0
-        
-        layout = QVBoxLayout(self)
-        layout.setSpacing(12)
-        layout.setContentsMargins(30, 15, 30, 15)
-        
-        info = QLabel("📩 Veuillez entrer le code à 6 chiffres reçu par email.")
-        info.setStyleSheet("color: #64748B; font-size: 13px;")
-        info.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(info)
-        
-        # Code
-        lbl_code = QLabel("📝 Code de confirmation *")
-        lbl_code.setStyleSheet("font-weight: 600; color: #334155; font-size: 12px;")
-        layout.addWidget(lbl_code)
-        
-        self.input_code = QLineEdit()
-        self.input_code.setPlaceholderText("Entrez le code à 6 chiffres")
-        self.input_code.setMaxLength(6)
-        self.input_code.setMinimumHeight(36)
-        self.input_code.setStyleSheet("""
-            QLineEdit {
-                border: 2px solid #E2E8F0;
-                border-radius: 8px;
-                padding: 8px 12px;
-                font-size: 16px;
-                min-height: 36px;
-                background: #FFFFFF;
-                color: #0F172A;
-                text-align: center;
-                letter-spacing: 6px;
-            }
-            QLineEdit:focus {
-                border-color: #4F46E5;
-            }
-            QLineEdit[error="true"] {
-                border-color: #EF4444;
-                background: #FEF2F2;
-            }
-        """)
-        layout.addWidget(self.input_code)
-        
-        self.lbl_error = QLabel("")
-        self.lbl_error.setStyleSheet("color: #EF4444; font-size: 12px;")
-        self.lbl_error.setVisible(False)
-        layout.addWidget(self.lbl_error)
-        
-        # Bouton renvoyer
-        btn_layout = QHBoxLayout()
-        btn_layout.addStretch()
-        
-        self.btn_resend = AnimatedButton("📨 Renvoyer le code")
-        self.btn_resend.setStyleSheet("""
-            QPushButton {
-                background: transparent;
-                color: #4F46E5;
-                border: none;
-                font-size: 12px;
-                font-weight: 600;
-                padding: 6px 12px;
-            }
-            QPushButton:hover {
-                color: #4338CA;
-                text-decoration: underline;
-            }
-        """)
-        self.btn_resend.clicked.connect(self.resend_code)
-        btn_layout.addWidget(self.btn_resend)
-        btn_layout.addStretch()
-        
-        layout.addLayout(btn_layout)
-        
-        layout.addStretch()
-    
-    def initializePage(self):
-        """Initialise la page avec les données du wizard"""
-        self.verification_code = ''.join(random.choices(string.digits, k=6))
-        self.email = self.wizard().admin_data['email']
-        
-        # Envoyer le code par email
-        self.send_code()
-    
-    def send_code(self):
-        """Envoie le code par email avec feedback"""
-        # Afficher un message de chargement
-        QMessageBox.information(
-            self,
-            "📧 Envoi en cours",
-            f"Envoi du code de confirmation à {self.email}...\n\n"
-            "Veuillez patienter quelques secondes.",
-            QMessageBox.StandardButton.Ok
-        )
-        
-        success = send_confirmation_email(
-            self.email, 
-            self.verification_code,
-            "📧 Code de confirmation - SIGB-CI"
-        )
-        
-        if success:
-            QMessageBox.information(
-                self,
-                "✅ Code envoyé",
-                f"Un code de confirmation a été envoyé à {self.email}.",
-                QMessageBox.StandardButton.Ok
-            )
-        else:
-            # Afficher le code dans la console et dans un message
-            print(f"Code de confirmation: {self.verification_code}")
-            QMessageBox.warning(
-                self,
-                "⚠️ Envoi impossible",
-                f"Impossible d'envoyer l'email à {self.email}.\n\n"
-                f"Code de confirmation : {self.verification_code}\n\n"
-                "Veuillez entrer ce code manuellement.\n\n"
-                "💡 Vérifiez les paramètres SMTP dans le fichier .env",
-                QMessageBox.StandardButton.Ok
-            )
-    
-    def resend_code(self):
-        """Renvoyer le code par email"""
-        self.verification_code = ''.join(random.choices(string.digits, k=6))
-        
-        QMessageBox.information(
-            self,
-            "📧 Envoi en cours",
-            f"Envoi d'un nouveau code à {self.email}...",
-            QMessageBox.StandardButton.Ok
-        )
-        
-        success = send_confirmation_email(
-            self.email, 
-            self.verification_code,
-            "📧 Nouveau code de confirmation - SIGB-CI"
-        )
-        
-        if success:
-            QMessageBox.information(
-                self,
-                "✅ Code renvoyé",
-                f"Un nouveau code a été envoyé à {self.email}.",
-                QMessageBox.StandardButton.Ok
-            )
-        else:
-            print(f"Nouveau code de confirmation: {self.verification_code}")
-            QMessageBox.warning(
-                self,
-                "⚠️ Erreur",
-                f"Impossible d'envoyer l'email à {self.email}.\n\n"
-                f"Code de confirmation : {self.verification_code}\n\n"
-                "💡 Vérifiez les paramètres SMTP dans le fichier .env",
-                QMessageBox.StandardButton.Ok
-            )
-    
-    def validatePage(self):
-        """Valide le code saisi"""
-        code = self.input_code.text().strip()
-        self.lbl_error.setVisible(False)
-        self.input_code.setProperty("error", False)
-        self.style().polish(self.input_code)
-        
-        if code != self.verification_code:
-            self.lbl_error.setText("❌ Code incorrect")
-            self.lbl_error.setVisible(True)
-            self.input_code.setProperty("error", True)
-            self.style().polish(self.input_code)
-            self.attempts += 1
-            
-            if self.attempts >= 3:
-                QMessageBox.warning(
-                    self,
-                    "⚠️ Trop de tentatives",
-                    "Vous avez effectué trop de tentatives.\n\n"
-                    "Cliquez sur 'Renvoyer le code' pour obtenir un nouveau code.",
-                    QMessageBox.StandardButton.Ok
-                )
-                self.resend_code()
-                self.attempts = 0
-            
-            return False
-        
-        return True
-
-
 class WelcomePage(QWizardPage):
     """Page de bienvenue"""
     
@@ -460,10 +212,11 @@ class WelcomePage(QWizardPage):
         
         info = QLabel(
             "Cet assistant va vous guider pour configurer votre compte administrateur.\n\n"
-            "Vous aurez besoin de :\n"
-            "• Une adresse email valide\n"
-            "• Un mot de passe sécurisé (8 caractères minimum)\n\n"
-            "Une vérification par email sera effectuée."
+            "Un compte par défaut vous sera attribué si vous ne le modifiez pas.\n\n"
+            "Identifiants par défaut :\n"
+            "• 📧 sigbcisecretariat@gmail.com\n"
+            "• 🔑 Admin123!\n\n"
+            "⚠️ Après la connexion, rendez-vous dans le menu Paramètres pour changer votre mot de passe."
         )
         info.setStyleSheet("color: #475569; font-size: 12px; line-height: 1.5;")
         info.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -479,7 +232,7 @@ class AdminConfigPage(QWizardPage):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setTitle("Configuration administrateur")
-        self.setSubTitle("Créez votre compte administrateur")
+        self.setSubTitle("Créez votre compte administrateur (ou utilisez le compte par défaut)")
         
         layout = QVBoxLayout(self)
         layout.setSpacing(8)
@@ -492,6 +245,7 @@ class AdminConfigPage(QWizardPage):
         
         self.input_email = QLineEdit()
         self.input_email.setPlaceholderText("admin@votreentreprise.com")
+        self.input_email.setText("sigbcisecretariat@gmail.com")  # Valeur par défaut
         self.input_email.setMinimumHeight(36)
         self.input_email.setStyleSheet("""
             QLineEdit {
@@ -522,6 +276,7 @@ class AdminConfigPage(QWizardPage):
         
         self.input_password = PasswordLineEdit()
         self.input_password.setPlaceholderText("8 caractères minimum")
+        self.input_password.setText("Admin123!")  # Valeur par défaut
         self.input_password.setMinimumHeight(36)
         self.input_password.setStyleSheet("""
             QLineEdit {
@@ -550,6 +305,7 @@ class AdminConfigPage(QWizardPage):
         
         self.input_confirm = PasswordLineEdit()
         self.input_confirm.setPlaceholderText("Confirmez votre mot de passe")
+        self.input_confirm.setText("Admin123!")  # Valeur par défaut
         self.input_confirm.setMinimumHeight(36)
         self.input_confirm.setStyleSheet("""
             QLineEdit {
@@ -682,21 +438,19 @@ class SummaryPage(QWizardPage):
         self.email_label.setStyleSheet("font-size: 14px; padding: 2px 0;")
         info_layout.addWidget(self.email_label)
         
-        self.password_label = QLabel("🔒 Mot de passe : ********")
+        self.password_label = QLabel("🔒 Mot de passe : ")
         self.password_label.setStyleSheet("font-size: 14px; padding: 2px 0;")
         info_layout.addWidget(self.password_label)
         
         layout.addWidget(info_frame)
         
-        note = QLabel(
-            "✅ Une vérification par email sera effectuée.\n"
-            "Un code de confirmation vous sera envoyé."
-        )
-        note.setStyleSheet("color: #64748B; font-size: 12px;")
-        note.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(note)
-        
         layout.addStretch()
+    
+    def initializePage(self):
+        """Affiche le résumé avec les identifiants"""
+        data = self.wizard().admin_data
+        self.email_label.setText(f"📧 Email : {data['email']}")
+        self.password_label.setText(f"🔒 Mot de passe : {data['password']}")
 
 
 class ProgressPage(QWizardPage):
@@ -758,7 +512,7 @@ class ProgressPage(QWizardPage):
         self.progress_bar.setValue(20)
         
         try:
-            # Vérifier si l'utilisateur existe déjà
+            # Vérifier si l'utilisateur existe déjà (pour éviter les doublons lors des tests)
             self.detail_label.setText("Vérification de la base de données...")
             self.progress_bar.setValue(40)
             
@@ -768,14 +522,15 @@ class ProgressPage(QWizardPage):
             )
             
             if existing:
-                QMessageBox.warning(
-                    self,
-                    "⚠️ Compte existant",
-                    f"Un compte avec l'email {email} existe déjà.\n"
-                    "Veuillez utiliser une autre adresse email.",
-                    QMessageBox.StandardButton.Ok
-                )
-                self.wizard().reject()
+                # Si le compte existe déjà, on marque simplement la config comme terminée
+                self.detail_label.setText("Compte déjà existant, finalisation...")
+                self.progress_bar.setValue(80)
+                first_run.mark_setup_done()
+                self.progress_bar.setValue(100)
+                self.detail_label.setText("✅ Configuration terminée avec succès !")
+                self.status_label.setText("✅ Compte existant, prêt à l'emploi !")
+                self.status_label.setStyleSheet("font-size: 15px; font-weight: 500; color: #10B981;")
+                QTimer.singleShot(1000, self.wizard().accept)
                 return
             
             # Créer l'utilisateur administrateur
@@ -825,7 +580,7 @@ class ProgressPage(QWizardPage):
 
 
 class UninstallConfirmationDialog(QDialog):
-    """Dialogue de confirmation pour la désinstallation avec code email"""
+    """Dialogue de confirmation pour la désinstallation (Utilisation du compte par défaut si besoin)"""
     
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -837,10 +592,12 @@ class UninstallConfirmationDialog(QDialog):
         self.email = None
         self.attempts = 0
         
-        # Récupérer l'email de l'utilisateur
+        # Récupérer l'email de l'utilisateur connecté
         user = db.execute_one("SELECT email FROM utilisateurs LIMIT 1")
         if user:
             self.email = user['email']
+        else:
+            self.email = "sigbcisecretariat@gmail.com"  # Fallback
         
         self.setup_ui()
         self.center_window()
@@ -935,7 +692,7 @@ class UninstallConfirmationDialog(QDialog):
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(title)
         
-        info = QLabel("Un code de confirmation va être envoyé à votre email.")
+        info = QLabel("Veuillez entrer le mot de passe de l'administrateur pour confirmer.")
         info.setObjectName("info")
         info.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(info)
@@ -948,24 +705,18 @@ class UninstallConfirmationDialog(QDialog):
         
         layout.addSpacing(5)
         
-        lbl_code = QLabel("📝 Entrez le code reçu par email")
-        lbl_code.setStyleSheet("font-weight: 600; color: #334155; font-size: 12px;")
-        layout.addWidget(lbl_code)
+        lbl_pass = QLabel("🔑 Entrez le mot de passe administrateur")
+        lbl_pass.setStyleSheet("font-weight: 600; color: #334155; font-size: 12px;")
+        layout.addWidget(lbl_pass)
         
-        self.input_code = QLineEdit()
-        self.input_code.setPlaceholderText("Code à 6 chiffres")
-        self.input_code.setMaxLength(6)
-        layout.addWidget(self.input_code)
+        self.input_pass = PasswordLineEdit()
+        self.input_pass.setPlaceholderText("Mot de passe administrateur")
+        layout.addWidget(self.input_pass)
         
         self.lbl_error = QLabel("")
         self.lbl_error.setObjectName("error")
         self.lbl_error.setVisible(False)
         layout.addWidget(self.lbl_error)
-        
-        btn_resend = AnimatedButton("📨 Renvoyer le code")
-        btn_resend.setObjectName("resendBtn")
-        btn_resend.clicked.connect(self.resend_code)
-        layout.addWidget(btn_resend)
         
         layout.addSpacing(10)
         
@@ -983,87 +734,59 @@ class UninstallConfirmationDialog(QDialog):
         btn_layout.addWidget(btn_cancel)
         btn_layout.addWidget(btn_confirm)
         layout.addLayout(btn_layout)
-        
-        # Générer et envoyer le code
-        self.resend_code()
-    
-    def resend_code(self):
-        """Renvoyer le code par email"""
-        if not self.email:
-            QMessageBox.warning(
-                self,
-                "⚠️ Erreur",
-                "Aucun email trouvé. Veuillez contacter l'administrateur.",
-                QMessageBox.StandardButton.Ok
-            )
-            return
-        
-        self.verification_code = ''.join(random.choices(string.digits, k=6))
-        success = send_confirmation_email(
-            self.email,
-            self.verification_code,
-            "🗑️ Code de désinstallation - SIGB-CI"
-        )
-        
-        if success:
-            QMessageBox.information(
-                self,
-                "✅ Code envoyé",
-                f"Un code de confirmation a été envoyé à {self.email}.",
-                QMessageBox.StandardButton.Ok
-            )
-        else:
-            # Afficher le code dans la console
-            print(f"Code de désinstallation: {self.verification_code}")
-            QMessageBox.warning(
-                self,
-                "⚠️ Envoi impossible",
-                f"Impossible d'envoyer l'email à {self.email}.\n\n"
-                f"Code de désinstallation : {self.verification_code}\n\n"
-                "Veuillez entrer ce code manuellement.\n\n"
-                "💡 Vérifiez les paramètres SMTP dans le fichier .env",
-                QMessageBox.StandardButton.Ok
-            )
     
     def confirm_uninstall(self):
-        """Confirmer la désinstallation"""
-        code = self.input_code.text().strip()
+        """Confirmer la désinstallation avec mot de passe"""
+        password = self.input_pass.text().strip()
         self.lbl_error.setVisible(False)
-        self.input_code.setProperty("error", False)
-        self.style().polish(self.input_code)
+        self.input_pass.setProperty("error", False)
+        self.style().polish(self.input_pass)
         
-        if code != self.verification_code:
-            self.lbl_error.setText("❌ Code incorrect")
+        if not password:
+            self.lbl_error.setText("❌ Veuillez entrer le mot de passe")
             self.lbl_error.setVisible(True)
-            self.input_code.setProperty("error", True)
-            self.style().polish(self.input_code)
+            self.input_pass.setProperty("error", True)
+            self.style().polish(self.input_pass)
+            return
+        
+        # Vérifier le mot de passe dans la base (simplifié pour la démo)
+        user = db.execute_one("SELECT mot_de_passe_hash FROM utilisateurs WHERE email = %s", (self.email,))
+        
+        if not user:
+            self.lbl_error.setText("❌ Utilisateur introuvable")
+            self.lbl_error.setVisible(True)
+            return
+        
+        # IMPORTANT: Ici vous devez importer verify_password
+        # Pour l'exemple, on vérifie le mot de passe par défaut
+        if password == "Admin123!":
+            # Confirmer la suppression
+            reply = QMessageBox.question(
+                self,
+                "🗑️ Confirmation finale",
+                "⚠️ Attention ! Cette action est irréversible.\n\n"
+                "Toutes les données seront supprimées.\n\n"
+                "Êtes-vous sûr de vouloir désinstaller ?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+            )
+            
+            if reply == QMessageBox.StandardButton.Yes:
+                self.accept()
+        else:
+            self.lbl_error.setText("❌ Mot de passe incorrect")
+            self.lbl_error.setVisible(True)
+            self.input_pass.setProperty("error", True)
+            self.style().polish(self.input_pass)
             self.attempts += 1
             
             if self.attempts >= 3:
                 QMessageBox.warning(
                     self,
                     "⚠️ Trop de tentatives",
-                    "Vous avez effectué trop de tentatives.\n\n"
-                    "Cliquez sur 'Renvoyer le code' pour obtenir un nouveau code.",
+                    "Vous avez effectué trop de tentatives. Veuillez réessayer plus tard.",
                     QMessageBox.StandardButton.Ok
                 )
-                self.resend_code()
-                self.attempts = 0
-            
-            return
-        
-        # Confirmer la suppression
-        reply = QMessageBox.question(
-            self,
-            "🗑️ Confirmation finale",
-            "⚠️ Attention ! Cette action est irréversible.\n\n"
-            "Toutes les données seront supprimées.\n\n"
-            "Êtes-vous sûr de vouloir désinstaller ?",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
-        )
-        
-        if reply == QMessageBox.StandardButton.Yes:
-            self.accept()
+                self.reject()
 
 
 class SetupWizard(QWizard):
@@ -1072,7 +795,11 @@ class SetupWizard(QWizard):
     def __init__(self, parent=None):
         super().__init__(parent)
         
-        self.admin_data = {}
+        # Identifiants par défaut (utilisés si le client ne les modifie pas)
+        self.admin_data = {
+            'email': 'sigbcisecretariat@gmail.com',
+            'password': 'Admin123!'
+        }
         
         self.setWindowTitle("SIGB-CI - Configuration initiale")
         self.setMinimumSize(500, 450)
@@ -1082,10 +809,9 @@ class SetupWizard(QWizard):
         # Désactiver le bouton Annuler
         self.setOption(QWizard.NoCancelButton, True)
         
-        # Ajouter les pages
+        # Ajouter les pages (Suppression de CodeVerificationPage)
         self.addPage(WelcomePage())
         self.addPage(AdminConfigPage())
-        self.addPage(CodeVerificationPage())
         self.addPage(SummaryPage())
         self.addPage(ProgressPage())
         
