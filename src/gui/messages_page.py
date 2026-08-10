@@ -22,10 +22,13 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
 
 from src.database.connexion import db
 from src.security.auth import auth
+from src.gui.style import get_app_theme
 
 
 class MessagesPage(QWidget):
     """Page de messagerie"""
+
+    COLORS = get_app_theme()
     
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -37,123 +40,27 @@ class MessagesPage(QWidget):
         QTimer.singleShot(200, self.load_messages)
     
     def apply_styles(self):
-        self.setStyleSheet("""
-            QWidget#messagesContainer {
-                background: #F8FAFC;
-                border-radius: 16px;
-            }
-            
-            QFrame#header {
-                background: white;
-                border-bottom: 1px solid #E2E8F0;
-                padding: 12px 24px;
-            }
-            
-            QLabel#pageTitle {
-                font-size: 20px;
-                font-weight: 700;
-                color: #0F172A;
-            }
-            
-            QLabel#pageSubtitle {
-                font-size: 13px;
-                color: #64748B;
-            }
-            
-            QGroupBox {
-                font-weight: 600;
-                color: #0F172A;
-                border: 1px solid #E2E8F0;
-                border-radius: 12px;
-                padding-top: 14px;
-                margin-top: 6px;
-                background: white;
-            }
-            QGroupBox::title {
-                subcontrol-origin: margin;
-                left: 14px;
-                padding: 0 8px;
-                background: white;
-            }
-            
-            QLineEdit, QTextEdit, QComboBox {
-                border: 2px solid #E2E8F0;
-                border-radius: 10px;
-                padding: 10px 14px;
-                font-size: 14px;
-                min-height: 38px;
-                background: #FFFFFF;
-                color: #0F172A;
-            }
-            QLineEdit:focus, QTextEdit:focus, QComboBox:focus {
-                border-color: #4F46E5;
-            }
-            
-            QPushButton#sendEmailBtn {
-                background: #4F46E5;
-                color: white;
-                border: none;
-                border-radius: 10px;
-                padding: 12px 28px;
-                font-size: 15px;
-                font-weight: 700;
-                min-height: 40px;
-            }
-            QPushButton#sendEmailBtn:hover { background: #4338CA; }
-            
-            QPushButton#sendWhatsAppBtn {
-                background: #25D366;
-                color: white;
-                border: none;
-                border-radius: 10px;
-                padding: 12px 28px;
-                font-size: 15px;
-                font-weight: 700;
-                min-height: 40px;
-            }
-            QPushButton#sendWhatsAppBtn:hover { background: #1DA851; }
-            
-            QPushButton#refreshBtn {
-                background: #F1F5F9;
-                color: #334155;
-                border: none;
-                border-radius: 10px;
-                padding: 8px 18px;
-                font-weight: 600;
-                font-size: 13px;
-                min-height: 36px;
-            }
-            QPushButton#refreshBtn:hover { background: #E2E8F0; }
-            
-            QTableWidget {
-                background: white;
-                border: 1px solid #E2E8F0;
-                border-radius: 12px;
-                gridline-color: #E2E8F0;
-                alternate-background-color: #F8FAFC;
-            }
-            QTableWidget::item { padding: 8px 12px; }
-            QHeaderView::section {
-                background: #F8FAFC;
-                padding: 10px 12px;
-                border: none;
-                border-bottom: 2px solid #E2E8F0;
-                font-weight: 600;
-                color: #64748B;
-                font-size: 11px;
-                text-transform: uppercase;
-                letter-spacing: 0.5px;
-            }
-            
-            QScrollArea { border: none; background: transparent; }
-            
-            QLabel#clientInfo {
-                color: #64748B;
-                font-size: 13px;
-                padding: 8px;
-                background: #F8FAFC;
-                border-radius: 8px;
-            }
+        self.setStyleSheet(f"""
+            QWidget#messagesContainer {{ background: transparent; }}
+            QFrame#header {{ background: {self.COLORS['white']}; border-bottom: 1px solid {self.COLORS['border']}; padding: 16px 32px; }}
+            QLabel#pageTitle {{ font-size: 24px; font-weight: 700; color: {self.COLORS['text']}; letter-spacing: -0.3px; background: transparent; }}
+            QLabel#pageSubtitle {{ font-size: 14px; color: {self.COLORS['text_secondary']}; background: transparent; }}
+            QGroupBox {{ font-weight: 600; color: {self.COLORS['text']}; border: 1px solid {self.COLORS['border']}; border-radius: 12px; padding-top: 14px; margin-top: 6px; background: {self.COLORS['white']}; }}
+            QGroupBox::title {{ subcontrol-origin: margin; left: 14px; padding: 0 8px; background: {self.COLORS['white']}; }}
+            QLineEdit, QTextEdit, QComboBox {{ border: 2px solid {self.COLORS['border']}; border-radius: 12px; padding: 8px 14px; font-size: 13px; min-height: 40px; background: {self.COLORS['white']}; color: {self.COLORS['text']}; }}
+            QLineEdit:focus, QTextEdit:focus, QComboBox:focus {{ border-color: {self.COLORS['primary']}; }}
+            QPushButton#sendEmailBtn {{ background: {self.COLORS['primary']}; color: white; border: none; border-radius: 12px; padding: 10px 22px; font-size: 14px; font-weight: 600; min-height: 40px; }}
+            QPushButton#sendEmailBtn:hover {{ background: {self.COLORS['primary_light']}; }}
+            QPushButton#sendWhatsAppBtn {{ background: {self.COLORS['success']}; color: white; border: none; border-radius: 12px; padding: 10px 22px; font-size: 14px; font-weight: 600; min-height: 40px; }}
+            QPushButton#sendWhatsAppBtn:hover {{ background: {self.COLORS['success_hover']}; }}
+            QPushButton#refreshBtn {{ background: {self.COLORS['surface_muted']}; color: {self.COLORS['text_secondary']}; border: 1px solid {self.COLORS['border']}; border-radius: 12px; padding: 10px 20px; font-weight: 500; font-size: 13px; min-height: 40px; }}
+            QPushButton#refreshBtn:hover {{ background: {self.COLORS['surface_hover']}; color: {self.COLORS['text']}; }}
+            QTableWidget {{ background: {self.COLORS['white']}; border: 1px solid {self.COLORS['border']}; border-radius: 12px; gridline-color: {self.COLORS['surface_muted']}; }}
+            QTableWidget::item {{ padding: 12px 16px; border: none; color: {self.COLORS['text']}; background: transparent; }}
+            QTableWidget::item:selected {{ background: #EEF2FF; color: {self.COLORS['text']}; }}
+            QHeaderView::section {{ background: {self.COLORS['surface_alt']}; padding: 12px 16px; border: none; border-bottom: 2px solid {self.COLORS['border']}; font-weight: 600; color: {self.COLORS['text_secondary']}; font-size: 11px; text-transform: uppercase; letter-spacing: 0.3px; }}
+            QLabel#clientInfo {{ color: {self.COLORS['text_secondary']}; font-size: 13px; padding: 8px; background: {self.COLORS['surface_muted']}; border-radius: 8px; }}
+            QScrollArea {{ border: none; background: transparent; }}
         """)
     
     def setup_ui(self):
@@ -167,7 +74,7 @@ class MessagesPage(QWidget):
         header = QFrame()
         header.setObjectName("header")
         header_layout = QHBoxLayout(header)
-        header_layout.setContentsMargins(0, 0, 0, 0)
+        header_layout.setContentsMargins(32, 16, 32, 16)
         
         header_left = QVBoxLayout()
         header_left.setSpacing(2)
@@ -193,7 +100,7 @@ class MessagesPage(QWidget):
         # Zone de contenu
         content = QWidget()
         content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(24, 16, 24, 24)
+        content_layout.setContentsMargins(32, 20, 32, 32)
         content_layout.setSpacing(16)
         
         # === SECTION: ENVOI DE MESSAGE ===
@@ -462,14 +369,14 @@ class MessagesPage(QWidget):
                     self.history_table.setItem(row, 1, QTableWidgetItem(f"{msg['prenom']} {msg['nom']}"))
                     
                     type_item = QTableWidgetItem("📧 Email" if msg['type'] == 'email' else "💬 WhatsApp")
-                    type_item.setForeground(QColor("#4F46E5" if msg['type'] == 'email' else "#25D366"))
+                    type_item.setForeground(QColor("#2563EB" if msg['type'] == 'email' else "#22C55E"))
                     self.history_table.setItem(row, 2, type_item)
                     
                     content = msg['contenu'][:50] + "..." if len(msg['contenu']) > 50 else msg['contenu']
                     self.history_table.setItem(row, 3, QTableWidgetItem(content))
                     
                     status_item = QTableWidgetItem("✅ Envoyé")
-                    status_item.setForeground(QColor("#10B981"))
+                    status_item.setForeground(QColor("#22C55E"))
                     self.history_table.setItem(row, 4, status_item)
                     
         except Exception as e:

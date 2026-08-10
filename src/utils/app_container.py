@@ -14,13 +14,29 @@ class ApplicationContainer(QMainWindow):
         self.hide()
         self.login_window = None
         self.main_window = None
+        self._login_opened = False
 
     def show_login(self):
+        if self._login_opened and self.login_window is not None:
+            self.login_window.show()
+            self.login_window.raise_()
+            self.login_window.activateWindow()
+            return
+
         from src.gui.login_window import LoginWindow
-        self.login_window = LoginWindow()
+        self.login_window = LoginWindow(self)
+        self._login_opened = True
         self.login_window.show()
+        self.login_window.raise_()
+        self.login_window.activateWindow()
 
     def show_main_window(self):
+        if self.main_window is not None:
+            self.main_window.show()
+            self.main_window.raise_()
+            self.main_window.activateWindow()
+            return
+
         try:
             from src.gui.main_window import MainWindow
             self.main_window = MainWindow()
@@ -37,3 +53,10 @@ class ApplicationContainer(QMainWindow):
                     "Erreur",
                     f"Impossible d'ouvrir la fenetre principale.\n\nErreur: {e}"
                 )
+
+    def close_login(self):
+        if self.login_window is not None:
+            self.login_window.close()
+            self.login_window = None
+        self._login_opened = False
+

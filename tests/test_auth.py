@@ -3,6 +3,7 @@ Test du module d'authentification
 """
 import sys
 import os
+import unittest
 
 # Ajouter le dossier parent au chemin
 sys.path.insert(0, os.path.dirname(__file__))
@@ -11,6 +12,18 @@ sys.path.insert(0, os.path.dirname(__file__))
 from src.security.auth import auth
 from src.security.hashing import hash_password, verify_password
 from src.database.connexion import db
+
+
+class TestPasswordHashing(unittest.TestCase):
+    def test_hash_can_be_verified(self):
+        password = "Test123!"
+        hashed = hash_password(password)
+        self.assertNotEqual(password, hashed)
+        self.assertTrue(verify_password(password, hashed))
+
+    def test_wrong_password_is_rejected(self):
+        hashed = hash_password("Test123!")
+        self.assertFalse(verify_password("WrongPassword", hashed))
 
 def test_auth():
     print("=" * 60)

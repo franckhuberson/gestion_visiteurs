@@ -20,10 +20,13 @@ from src.database.connexion import db
 from src.security.auth import auth
 from src.security.hashing import hash_password, verify_password
 from src.utils.message_box import MessageBox  # ✅ Import de MessageBox
+from src.gui.style import get_app_theme
 
 
 class PasswordLineEdit(QWidget):
     """Champ de mot de passe avec bouton pour afficher/masquer - Style login"""
+
+    COLORS = get_app_theme()
     
     def __init__(self, placeholder="", parent=None):
         super().__init__(parent)
@@ -38,46 +41,46 @@ class PasswordLineEdit(QWidget):
         self.line_edit.setPlaceholderText(placeholder)
         self.line_edit.setMinimumHeight(48)
         self.line_edit.setObjectName("inputField")
-        self.line_edit.setStyleSheet("""
-            QLineEdit#inputField {
-                border: 2px solid #E5E7EB;
+        self.line_edit.setStyleSheet(f"""
+            QLineEdit#inputField {{
+                border: 2px solid {self.COLORS['border']};
                 border-radius: 12px;
                 padding: 12px 16px;
                 font-size: 14px;
                 min-height: 48px;
-                background: white;
-                color: #111827;
+                background: {self.COLORS['white']};
+                color: {self.COLORS['text']};
                 font-family: 'Segoe UI', Inter, sans-serif;
-            }
-            QLineEdit#inputField:focus {
-                border-color: #3B82F6;
-                background: white;
-            }
-            QLineEdit#inputField[error="true"] {
-                border-color: #F59E0B;
-                background: #FFF7ED;
-            }
+            }}
+            QLineEdit#inputField:focus {{
+                border-color: {self.COLORS['primary_light']};
+                background: {self.COLORS['white']};
+            }}
+            QLineEdit#inputField[error="true"] {{
+                border-color: {self.COLORS['warning']};
+                background: {self.COLORS['warning_soft']};
+            }}
         """)
         layout.addWidget(self.line_edit)
         
         self.toggle_button = QPushButton("👁")
         self.toggle_button.setFixedSize(32, 32)
-        self.toggle_button.setStyleSheet("""
-            QPushButton {
+        self.toggle_button.setStyleSheet(f"""
+            QPushButton {{
                 background: transparent;
                 border: none;
-                color: #6B7280;
+                color: {self.COLORS['text_secondary']};
                 font-size: 20px;
                 padding: 0px;
-            }
-            QPushButton:hover {
-                color: #3B82F6;
+            }}
+            QPushButton:hover {{
+                color: {self.COLORS['primary_light']};
                 background: transparent;
-            }
-            QPushButton:pressed {
-                color: #2563EB;
+            }}
+            QPushButton:pressed {{
+                color: {self.COLORS['primary']};
                 background: transparent;
-            }
+            }}
         """)
         self.toggle_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.toggle_button.clicked.connect(self.toggle_password_visibility)
@@ -88,38 +91,38 @@ class PasswordLineEdit(QWidget):
         if self.password_visible:
             self.line_edit.setEchoMode(QLineEdit.EchoMode.Normal)
             self.toggle_button.setText("🙈")
-            self.toggle_button.setStyleSheet("""
-                QPushButton {
+            self.toggle_button.setStyleSheet(f"""
+                QPushButton {{
                     background: transparent;
                     border: none;
-                    color: #3B82F6;
+                    color: {self.COLORS['primary_light']};
                     font-size: 20px;
                     padding: 0px;
-                }
-                QPushButton:hover {
-                    color: #2563EB;
+                }}
+                QPushButton:hover {{
+                    color: {self.COLORS['primary']};
                     background: transparent;
-                }
+                }}
             """)
         else:
             self.line_edit.setEchoMode(QLineEdit.EchoMode.Password)
             self.toggle_button.setText("👁")
-            self.toggle_button.setStyleSheet("""
-                QPushButton {
+            self.toggle_button.setStyleSheet(f"""
+                QPushButton {{
                     background: transparent;
                     border: none;
-                    color: #6B7280;
+                    color: {self.COLORS['text_secondary']};
                     font-size: 20px;
                     padding: 0px;
-                }
-                QPushButton:hover {
-                    color: #3B82F6;
+                }}
+                QPushButton:hover {{
+                    color: {self.COLORS['primary_light']};
                     background: transparent;
-                }
-                QPushButton:pressed {
-                    color: #2563EB;
+                }}
+                QPushButton:pressed {{
+                    color: {self.COLORS['primary']};
                     background: transparent;
-                }
+                }}
             """)
     
     def text(self):
@@ -149,20 +152,12 @@ class SettingsPage(QWidget):
     
     settings_updated = Signal()
     
-    # Couleurs SIGB-CI
-    COLORS = {
-        'primary': '#2563EB',
-        'primary_light': '#3B82F6',
-        'primary_dark': '#1D4ED8',
-        'success': '#22C55E',
-        'warning': '#F59E0B',
-        'danger': '#EF4444',
-        'text': '#111827',
-        'text_secondary': '#6B7280',
-        'border': '#E5E7EB',
+    # Couleurs SIGB-CI issues du thème global
+    COLORS = get_app_theme()
+    COLORS.update({
         'white': '#FFFFFF',
         'bg': '#F5F7FA',
-    }
+    })
     
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -182,13 +177,12 @@ class SettingsPage(QWidget):
         self.apply_styles()
     
     def apply_styles(self):
-        """Applique les styles CSS - Style identique au login"""
+        """Applique les styles CSS de la page settings avec le thème commun du programme."""
         self.setStyleSheet(f"""
             QWidget#settingsContainer {{
                 background: transparent;
             }}
             
-            /* Titres */
             QLabel#sectionTitle {{
                 font-size: 24px;
                 font-weight: 700;
@@ -209,7 +203,6 @@ class SettingsPage(QWidget):
                 padding-top: 8px;
             }}
             
-            /* Champs de saisie - identiques au login */
             QLineEdit#inputField {{
                 border: 2px solid {self.COLORS['border']};
                 border-radius: 12px;
@@ -229,7 +222,20 @@ class SettingsPage(QWidget):
                 background: #FFF7ED;
             }}
             
-            /* GroupBox */
+            QLineEdit, QTextEdit {{
+                border: 2px solid #E5E7EB;
+                border-radius: 12px;
+                padding: 12px 16px;
+                font-size: 14px;
+                min-height: 48px;
+                background: #FFFFFF;
+                color: #111827;
+                font-family: 'Segoe UI', Inter, sans-serif;
+            }}
+            QLineEdit:focus, QTextEdit:focus {{
+                border-color: #2563EB;
+            }}
+            
             QGroupBox {{
                 font-weight: 600;
                 color: {self.COLORS['text']};
@@ -248,56 +254,56 @@ class SettingsPage(QWidget):
                 color: {self.COLORS['text']};
             }}
             
-            /* === BOUTONS AVEC STYLE UNIFIÉ === */
             QPushButton#saveBtn,
             QPushButton#cancelBtn,
             QPushButton#clearBtn {{
                 border: none;
-                border-radius: 12px;
-                padding: 12px 24px;
-                font-size: 14px;
+                border-radius: 10px;
+                padding: 9px 16px;
+                font-size: 13px;
                 font-weight: 600;
-                min-height: 44px;
-                min-width: 150px;
+                min-height: 40px;
+                min-width: 110px;
                 font-family: 'Segoe UI', Inter, sans-serif;
-                color: white;
             }}
             QPushButton#saveBtn:hover,
             QPushButton#cancelBtn:hover,
             QPushButton#clearBtn:hover {{
-                opacity: 0.95;
+                opacity: 0.96;
             }}
             QPushButton#saveBtn:pressed,
             QPushButton#cancelBtn:pressed,
             QPushButton#clearBtn:pressed {{
-                opacity: 0.9;
+                opacity: 0.92;
             }}
             
-            /* Bouton Enregistrer - Vert */
             QPushButton#saveBtn {{
-                background-color: {self.COLORS['success']};
+                background-color: {self.COLORS['primary']};
+                color: white;
             }}
             QPushButton#saveBtn:hover {{
-                background-color: #16A34A;
+                background-color: {self.COLORS['primary_light']};
             }}
             QPushButton#saveBtn:pressed {{
-                background-color: #15803D;
+                background-color: {self.COLORS['primary_dark']};
             }}
             
-            /* Bouton Annuler - Orange */
             QPushButton#cancelBtn {{
-                background-color: {self.COLORS['warning']};
+                background-color: #F1F5F9;
+                color: #475569;
+                border: 1px solid #E5E7EB;
             }}
             QPushButton#cancelBtn:hover {{
-                background-color: #D97706;
+                background-color: #E2E8F0;
+                color: #334155;
             }}
             QPushButton#cancelBtn:pressed {{
-                background-color: #B45309;
+                background-color: #CBD5E1;
             }}
             
-            /* Bouton Effacer - Rouge */
             QPushButton#clearBtn {{
                 background-color: {self.COLORS['danger']};
+                color: white;
             }}
             QPushButton#clearBtn:hover {{
                 background-color: #DC2626;
@@ -306,7 +312,6 @@ class SettingsPage(QWidget):
                 background-color: #B91C1C;
             }}
             
-            /* Scroll Area */
             QScrollArea {{
                 border: none;
                 background: transparent;
@@ -328,7 +333,6 @@ class SettingsPage(QWidget):
                 height: 0px;
             }}
             
-            /* Conseils de sécurité */
             QLabel#tipLabel {{
                 color: {self.COLORS['text_secondary']};
                 font-size: 13px;
@@ -365,20 +369,6 @@ class SettingsPage(QWidget):
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(24, 20, 24, 24)
         main_layout.setSpacing(20)
-        
-        # === EN-TÊTE ===
-        header_layout = QVBoxLayout()
-        header_layout.setSpacing(4)
-        
-        title = QLabel("Paramètres")
-        title.setObjectName("sectionTitle")
-        header_layout.addWidget(title)
-        
-        subtitle = QLabel("Gérez vos préférences et votre sécurité")
-        subtitle.setObjectName("sectionSubtitle")
-        header_layout.addWidget(subtitle)
-        
-        main_layout.addLayout(header_layout)
         
         # Zone scrollable
         scroll = QScrollArea()
@@ -495,78 +485,70 @@ class SettingsPage(QWidget):
         self.btn_clear = QPushButton("🗑️ Effacer")
         self.btn_clear.setObjectName("clearBtn")
         self.btn_clear.setStyleSheet("""
-            QPushButton {
+            QPushButton#clearBtn {
                 background-color: #EF4444;
-                color: #FFFFFF;
+                color: white;
                 border: none;
-                border-radius: 12px;
-                padding: 12px 24px;
-                font-size: 14px;
+                border-radius: 10px;
+                padding: 9px 16px;
+                min-height: 40px;
+                min-width: 110px;
                 font-weight: 600;
-                min-height: 44px;
-                min-width: 150px;
             }
-            QPushButton:hover {
+            QPushButton#clearBtn:hover {
                 background-color: #DC2626;
-                color: #FFFFFF;
             }
-            QPushButton:pressed {
+            QPushButton#clearBtn:pressed {
                 background-color: #B91C1C;
-                color: #FFFFFF;
             }
         """)
         self.btn_clear.clicked.connect(self.clear_fields)
         btn_layout.addWidget(self.btn_clear)
         
-        # Bouton Annuler - Orange
+        # Bouton Annuler - Gris
         self.btn_cancel = QPushButton("✖️ Annuler")
         self.btn_cancel.setObjectName("cancelBtn")
         self.btn_cancel.setStyleSheet("""
-            QPushButton {
+            QPushButton#cancelBtn {
                 background-color: #F1F5F9;
                 color: #475569;
-                border: none;
-                border-radius: 12px;
-                padding: 12px 24px;
-                font-size: 14px;
+                border: 1px solid #E5E7EB;
+                border-radius: 10px;
+                padding: 9px 16px;
+                min-height: 40px;
+                min-width: 110px;
                 font-weight: 600;
-                min-height: 44px;
-                min-width: 150px;
             }
-            QPushButton:hover {
+            QPushButton#cancelBtn:hover {
                 background-color: #E2E8F0;
                 color: #334155;
             }
-            QPushButton:pressed {
+            QPushButton#cancelBtn:pressed {
                 background-color: #CBD5E1;
-                color: #334155;
             }
         """)
         self.btn_cancel.clicked.connect(self.clear_fields)
         btn_layout.addWidget(self.btn_cancel)
         
-        # Bouton Enregistrer - Vert
+        # Bouton Enregistrer - Bleu
         self.btn_save = QPushButton("💾 Enregistrer")
         self.btn_save.setObjectName("saveBtn")
         self.btn_save.setStyleSheet("""
-            QPushButton {
-                background-color: #22C55E;
-                color: #FFFFFF;
+            QPushButton#saveBtn {
+                background-color: #2563EB;
+                color: white;
                 border: none;
-                border-radius: 12px;
-                padding: 12px 24px;
-                font-size: 14px;
+                border-radius: 10px;
+                padding: 9px 16px;
+                min-height: 40px;
+                min-width: 110px;
                 font-weight: 600;
-                min-height: 44px;
-                min-width: 150px;
             }
-            QPushButton:hover {
-                background-color: #16A34A;
-                color: #FFFFFF;
+            QPushButton#saveBtn:hover {
+                background-color: #3B82F6;
             }
-            QPushButton:pressed {
-                background-color: #15803D;
-                color: #FFFFFF;
+            QPushButton#saveBtn:pressed {
+                background-color: #1D4ED8;
             }
         """)
         self.btn_save.clicked.connect(self.change_password)

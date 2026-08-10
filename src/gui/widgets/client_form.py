@@ -23,10 +23,17 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
 from src.database.connexion import db
 from src.security.auth import auth
 from src.utils.notifications import send_client_welcome
+from src.gui.style import get_app_theme
 
 
 class ClientForm(QWidget):
     """Formulaire client en pleine page"""
+
+    COLORS = get_app_theme()
+    COLORS.update({
+        'card_bg': '#FFFFFF',
+        'shadow': 'rgba(15, 23, 42, 0.08)',
+    })
 
     back_to_list = Signal()
     client_saved = Signal()
@@ -54,223 +61,296 @@ class ClientForm(QWidget):
             self.load_client_data()
 
     def apply_styles(self):
-        self.setStyleSheet("""
-            QWidget#formContainer {
-                background: #F8FAFC;
+        colors = self.COLORS
+        self.setStyleSheet(f"""
+            QWidget#formContainer {{
+                background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #F8FAFC, stop:1 #F3F6FB);
+                border: 1px solid #E2E8F0;
+                border-radius: 24px;
+            }}
+            QFrame#headerCard {{
+                background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #FFFFFF, stop:1 #F8FAFC);
+                border: 1px solid #E2E8F0;
+                border-radius: 20px;
+                padding: 18px 22px;
+            }}
+            QFrame#contentCard {{
+                background: white;
+                border: 1px solid #E2E8F0;
+                border-radius: 20px;
+                padding: 22px;
+            }}
+            QFrame#sectionCard {{
+                background: #FCFDFF;
+                border: 1px solid #E2E8F0;
                 border-radius: 16px;
-            }
+                padding: 16px;
+            }}
 
-            QLabel#title {
-                font-size: 22px;
+            QLabel#title {{
+                font-size: 24px;
                 font-weight: 700;
-                color: #0F172A;
-            }
-            QLabel#subtitle {
+                color: {colors['text']};
+                letter-spacing: -0.3px;
+            }}
+            QLabel#subtitle, QLabel#infoLabel, QLabel#formHint {{
                 font-size: 14px;
-                color: #64748B;
-            }
-            QLabel#fieldLabel {
+                color: {colors['text_secondary']};
+            }}
+            QLabel#formHint {{
+                padding-top: 3px;
+                font-size: 12px;
+            }}
+            QLabel#fieldLabel {{
                 font-weight: 600;
-                color: #334155;
+                color: {colors['text']};
                 font-size: 13px;
                 background: transparent;
-            }
+                padding-bottom: 2px;
+            }}
 
-            QLineEdit {
-                border: 2px solid #E2E8F0;
-                border-radius: 10px;
+            QLineEdit, QComboBox, QTextEdit {{
+                border: 1px solid #D7E2EE;
+                border-radius: 14px;
                 padding: 10px 14px;
                 font-size: 14px;
-                min-height: 38px;
-                background: #FFFFFF;
-                color: #0F172A;
-            }
-            QLineEdit:focus {
-                border-color: #4F46E5;
-            }
-            QLineEdit[error="true"] {
-                border-color: #EF4444;
+                min-height: 46px;
+                background: #F8FBFF;
+                color: {colors['text']};
+                font-family: 'Segoe UI', Inter, sans-serif;
+                selection-background-color: #BFDBFE;
+            }}
+            QLineEdit:hover, QComboBox:hover, QTextEdit:hover {{
+                border-color: #AFC4DA;
+                background: #FCFDFF;
+            }}
+            QLineEdit:focus, QComboBox:focus, QTextEdit:focus {{
+                border: 2px solid {colors['primary']};
+                background: white;
+                outline: none;
+            }}
+            QLineEdit[error="true"] {{
+                border-color: {colors['danger']};
                 background: #FEF2F2;
-            }
+            }}
 
-            QComboBox {
-                border: 2px solid #E2E8F0;
-                border-radius: 10px;
-                padding: 10px 14px;
-                font-size: 14px;
-                min-height: 38px;
-                background: #FFFFFF;
-                color: #0F172A;
-            }
-            QComboBox:hover {
-                border-color: #94A3B8;
-            }
-            QComboBox:focus {
-                border-color: #4F46E5;
-            }
-            QComboBox::drop-down {
+            QComboBox {{
+                padding-right: 36px;
+            }}
+            QComboBox::drop-down {{
                 border: none;
                 width: 30px;
                 background: transparent;
-            }
-            QComboBox::down-arrow {
+            }}
+            QComboBox::down-arrow {{
                 image: none;
                 border-left: 5px solid transparent;
                 border-right: 5px solid transparent;
-                border-top: 6px solid #64748B;
+                border-top: 6px solid {colors['text_secondary']};
                 margin-right: 10px;
-            }
-            QComboBox QAbstractItemView {
-                background: #FFFFFF;
-                border: 1px solid #E2E8F0;
-                border-radius: 8px;
+            }}
+            QComboBox QAbstractItemView {{
+                background: {colors['white']};
+                border: 1px solid {colors['border']};
+                border-radius: 12px;
                 padding: 4px;
-            }
-            QComboBox QAbstractItemView::item {
+            }}
+            QComboBox QAbstractItemView::item {{
                 padding: 8px 12px;
                 border-radius: 6px;
-                color: #0F172A;
-            }
-            QComboBox QAbstractItemView::item:hover {
+                color: {colors['text']};
+            }}
+            QComboBox QAbstractItemView::item:hover {{
                 background: #F1F5F9;
-            }
-            QComboBox QAbstractItemView::item:selected {
+            }}
+            QComboBox QAbstractItemView::item:selected {{
                 background: #EEF2FF;
-                color: #4F46E5;
-            }
+                color: {colors['primary']};
+            }}
 
-            QPushButton#saveBtn {
-                background: #FFFFFF;
-                color: #000000;
-                border: 1px solid #E5E7EB;
-                border-radius: 10px;
-                padding: 12px 28px;
-                font-size: 15px;
-                font-weight: 700;
-                min-height: 40px;
-            }
-            QPushButton#saveBtn:hover {
-                background: #F1F5F9;
-            }
-
-            QPushButton#cancelBtn {
-                background: #F1F5F9;
-                color: #475569;
+            QPushButton#saveBtn {{
+                background-color: #2563EB;
+                color: white;
                 border: none;
                 border-radius: 10px;
-                padding: 12px 28px;
-                font-size: 15px;
-                font-weight: 600;
+                padding: 9px 16px;
                 min-height: 40px;
-            }
-            QPushButton#cancelBtn:hover {
-                background: #E2E8F0;
-            }
+                font-family: 'Segoe UI', Inter, sans-serif;
+                font-weight: 600;
+            }}
+            QPushButton#saveBtn:hover {{
+                background-color: #3B82F6;
+            }}
+            QPushButton#saveBtn:pressed {{
+                background-color: #1D4ED8;
+            }}
 
-            QPushButton#scanBtn {
-                background: #F1F5F9;
-                color: #334155;
-                border: 2px dashed #CBD5E1;
+            QPushButton#cancelBtn, QPushButton#backBtn {{
+                background-color: #F1F5F9;
+                color: #475569;
+                border: 1px solid #E5E7EB;
                 border-radius: 10px;
-                padding: 10px;
-                font-size: 13px;
-                font-weight: 500;
-                min-height: 50px;
-            }
-            QPushButton#scanBtn:hover {
-                border-color: #4F46E5;
-                background: #EEF2FF;
-            }
+                padding: 9px 16px;
+                min-height: 40px;
+                font-family: 'Segoe UI', Inter, sans-serif;
+                font-weight: 600;
+            }}
+            QPushButton#cancelBtn:hover, QPushButton#backBtn:hover {{
+                background-color: #E2E8F0;
+                color: #334155;
+            }}
 
-            QFrame#imagePreview {
-                border: 2px solid #E2E8F0;
+            QPushButton#scanBtn {{
+                background: {colors['primary']};
+                color: white;
+                border: none;
+                border-radius: 12px;
+                padding: 10px 16px;
+                font-size: 13px;
+                font-weight: 600;
+                min-height: 44px;
+            }}
+            QPushButton#scanBtn:hover {{
+                background: {colors['primary_light']};
+            }}
+
+            QPushButton#scanRectoBtn, QPushButton#scanVersoBtn {{
+                background: #111111;
+                color: white;
+                border: none;
+                border-radius: 12px;
+                padding: 10px 16px;
+                font-size: 13px;
+                font-weight: 600;
+                min-height: 44px;
+            }}
+            QPushButton#scanRectoBtn:hover, QPushButton#scanVersoBtn:hover {{
+                background: #000000;
+            }}
+            QPushButton#scanRectoBtn:pressed, QPushButton#scanVersoBtn:pressed {{
+                background: #1f2937;
+            }}
+
+            QFrame#imagePreview {{
+                border: 2px solid {colors['border']};
                 border-radius: 8px;
-                background: #F8FAFC;
+                background: {colors['bg']};
                 min-height: 60px;
                 min-width: 60px;
-            }
+            }}
 
-            QGroupBox {
+            QGroupBox {{
                 font-weight: 600;
-                color: #0F172A;
-                border: 1px solid #E2E8F0;
-                border-radius: 10px;
+                color: {colors['text']};
+                border: 1px solid {colors['border']};
+                border-radius: 12px;
                 padding-top: 14px;
                 margin-top: 6px;
-                background: #FFFFFF;
-            }
-            QGroupBox::title {
+                background: {colors['white']};
+            }}
+
+            QLabel#fieldLabel {{
+                font-weight: 600;
+                color: {colors['text']};
+            }}
+            QLabel#fieldLabel[required="true"] {{
+                color: {colors['text']};
+            }}
+            QLabel#fieldLabel[required="true"]::text {{
+                color: #EF4444;
+            }}
+            QGroupBox::title {{
                 subcontrol-origin: margin;
                 left: 14px;
                 padding: 0 8px;
-                background: #FFFFFF;
-            }
+                background: {colors['white']};
+            }}
 
-            QTabWidget::pane {
-                border: 1px solid #E2E8F0;
-                border-radius: 8px;
-                background: #F8FAFC;
-            }
-            QTabBar::tab {
+            QTabWidget::pane {{
+                border: 1px solid {colors['border']};
+                border-radius: 12px;
+                background: {colors['bg']};
+            }}
+            QTabBar::tab {{
                 background: #F1F5F9;
-                color: #64748B;
+                color: {colors['text_secondary']};
                 padding: 6px 16px;
-                border: 1px solid #E2E8F0;
+                border: 1px solid {colors['border']};
                 border-bottom: none;
-                border-top-left-radius: 6px;
-                border-top-right-radius: 6px;
+                border-top-left-radius: 8px;
+                border-top-right-radius: 8px;
                 margin-right: 2px;
                 font-weight: 500;
                 font-size: 12px;
-            }
-            QTabBar::tab:selected {
-                background: #FFFFFF;
-                color: #4F46E5;
-                border-bottom: 2px solid #4F46E5;
-            }
+            }}
+            QTabBar::tab:selected {{
+                background: {colors['white']};
+                color: {colors['primary']};
+                border-bottom: 2px solid {colors['primary']};
+            }}
 
-            QCheckBox {
-                color: #334155;
+            QCheckBox {{
+                color: {colors['text']};
                 font-weight: 500;
                 spacing: 8px;
-            }
-            QCheckBox::indicator {
+            }}
+            QCheckBox::indicator {{
                 width: 18px;
                 height: 18px;
                 border: 2px solid #CBD5E1;
                 border-radius: 4px;
-                background: #FFFFFF;
-            }
-            QCheckBox::indicator:checked {
-                background: #4F46E5;
-                border-color: #4F46E5;
-            }
+                background: {colors['white']};
+            }}
+            QCheckBox::indicator:checked {{
+                background: {colors['primary']};
+                border-color: {colors['primary']};
+            }}
 
-            QFrame#divider {
-                background: #E2E8F0;
+            QFrame#divider {{
+                background: {colors['border']};
                 border: none;
-            }
+            }}
 
-            QScrollArea {
+            QScrollArea {{
                 border: none;
                 background: transparent;
-            }
-            QScrollBar:vertical {
-                width: 6px;
-                background: transparent;
-                border-radius: 3px;
-            }
-            QScrollBar::handle:vertical {
+            }}
+            QScrollBar:vertical {{
+                background: #F1F5F9;
+                width: 8px;
+                border-radius: 4px;
+            }}
+            QScrollBar::handle:vertical {{
                 background: #CBD5E1;
-                border-radius: 3px;
+                border-radius: 4px;
                 min-height: 30px;
-            }
-            QScrollBar::handle:vertical:hover {
+            }}
+            QScrollBar::handle:vertical:hover {{
                 background: #94A3B8;
-            }
-            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+            }}
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
                 height: 0px;
-            }
+            }}
+        """)
+
+    def _style_input_widget(self, widget):
+        widget_class = type(widget).__name__
+        widget.setStyleSheet(f"""
+            {widget_class} {{
+                border: 1px solid #D7E2EE;
+                border-radius: 14px;
+                padding: 10px 14px;
+                min-height: 46px;
+                background: #F8FBFF;
+                color: #111827;
+                font-size: 14px;
+                font-family: 'Segoe UI', Inter, sans-serif;
+            }}
+            {widget_class}:focus {{
+                border: 2px solid #2563EB;
+                background: white;
+                outline: none;
+            }}
         """)
 
     def setup_ui(self):
@@ -280,7 +360,7 @@ class ClientForm(QWidget):
         main_layout.setSpacing(0)
 
         header = QFrame()
-        header.setStyleSheet("background: white; border-bottom: 1px solid #E2E8F0; padding: 16px 24px;")
+        header.setObjectName("headerCard")
         header_layout = QHBoxLayout(header)
         header_layout.setContentsMargins(0, 0, 0, 0)
 
@@ -295,25 +375,15 @@ class ClientForm(QWidget):
         subtitle.setObjectName("subtitle")
         header_left.addWidget(subtitle)
 
+        hint = QLabel("Les champs marqués d'un * sont obligatoires.")
+        hint.setObjectName("formHint")
+        header_left.addWidget(hint)
+
         header_layout.addLayout(header_left)
         header_layout.addStretch()
 
         btn_back = QPushButton("← Retour")
-        btn_back.setStyleSheet("""
-            QPushButton {
-                background: transparent;
-                color: #64748B;
-                border: none;
-                padding: 8px 16px;
-                font-weight: 600;
-                font-size: 13px;
-            }
-            QPushButton:hover {
-                color: #0F172A;
-                background: #F1F5F9;
-                border-radius: 8px;
-            }
-        """)
+        btn_back.setObjectName("backBtn")
         btn_back.clicked.connect(self.back_to_list.emit)
         header_layout.addWidget(btn_back)
 
@@ -327,27 +397,37 @@ class ClientForm(QWidget):
         scroll_widget.setStyleSheet("background: transparent;")
         scroll_layout = QVBoxLayout(scroll_widget)
         scroll_layout.setSpacing(16)
-        scroll_layout.setContentsMargins(30, 20, 30, 20)
+        scroll_layout.setContentsMargins(24, 20, 24, 20)
+
+        content_card = QFrame()
+        content_card.setObjectName("contentCard")
+        content_layout = QVBoxLayout(content_card)
+        content_layout.setContentsMargins(0, 0, 0, 0)
+        content_layout.setSpacing(16)
 
         grid = QGridLayout()
         grid.setVerticalSpacing(12)
         grid.setHorizontalSpacing(20)
         grid.setColumnStretch(1, 1)
 
-        lbl_nom = QLabel("Nom *")
+        lbl_nom = QLabel("Nom <span style='color:#EF4444;'>*</span>")
         lbl_nom.setObjectName("fieldLabel")
+        lbl_nom.setProperty("required", True)
         grid.addWidget(lbl_nom, 0, 0)
 
         self.input_nom = QLineEdit()
         self.input_nom.setPlaceholderText("Diallo")
+        self._style_input_widget(self.input_nom)
         grid.addWidget(self.input_nom, 0, 1)
 
-        lbl_prenom = QLabel("Prénom *")
+        lbl_prenom = QLabel("Prénom <span style='color:#EF4444;'>*</span>")
         lbl_prenom.setObjectName("fieldLabel")
+        lbl_prenom.setProperty("required", True)
         grid.addWidget(lbl_prenom, 1, 0)
 
         self.input_prenom = QLineEdit()
         self.input_prenom.setPlaceholderText("Mamadou")
+        self._style_input_widget(self.input_prenom)
         grid.addWidget(self.input_prenom, 1, 1)
 
         lbl_email = QLabel("Email")
@@ -356,6 +436,7 @@ class ClientForm(QWidget):
 
         self.input_email = QLineEdit()
         self.input_email.setPlaceholderText("mamadou.diallo@exemple.com")
+        self._style_input_widget(self.input_email)
         grid.addWidget(self.input_email, 2, 1)
 
         lbl_telephone = QLabel("Téléphone")
@@ -364,6 +445,7 @@ class ClientForm(QWidget):
 
         self.input_telephone = QLineEdit()
         self.input_telephone.setPlaceholderText("07 77 88 99 00")
+        self._style_input_widget(self.input_telephone)
         grid.addWidget(self.input_telephone, 3, 1)
 
         lbl_profession = QLabel("Profession")
@@ -372,28 +454,34 @@ class ClientForm(QWidget):
 
         self.input_profession = QLineEdit()
         self.input_profession.setPlaceholderText("Ingénieur, Commerçant, Enseignant...")
+        self._style_input_widget(self.input_profession)
         grid.addWidget(self.input_profession, 4, 1)
 
-        lbl_type_piece = QLabel("Type de pièce *")
+        lbl_type_piece = QLabel("Type de pièce <span style='color:#EF4444;'>*</span>")
         lbl_type_piece.setObjectName("fieldLabel")
+        lbl_type_piece.setProperty("required", True)
         grid.addWidget(lbl_type_piece, 5, 0)
 
         self.combo_type_piece = QComboBox()
         self.combo_type_piece.addItems(["CNI", "Passeport", "Permis", "Autre"])
         self.combo_type_piece.currentTextChanged.connect(self.on_type_piece_changed)
+        self._style_input_widget(self.combo_type_piece)
         grid.addWidget(self.combo_type_piece, 5, 1)
 
-        lbl_numero_piece = QLabel("Numéro de pièce *")
+        lbl_numero_piece = QLabel("Numéro de pièce <span style='color:#EF4444;'>*</span>")
         lbl_numero_piece.setObjectName("fieldLabel")
+        lbl_numero_piece.setProperty("required", True)
         grid.addWidget(lbl_numero_piece, 6, 0)
 
         self.input_numero_piece = QLineEdit()
         self.input_numero_piece.setPlaceholderText("CI1234567")
+        self._style_input_widget(self.input_numero_piece)
         grid.addWidget(self.input_numero_piece, 6, 1)
 
-        scroll_layout.addLayout(grid)
+        content_layout.addLayout(grid)
 
         scan_group = QGroupBox("📎 Pièce d'identité")
+        scan_group.setObjectName("sectionCard")
         scan_group_layout = QVBoxLayout(scan_group)
         scan_group_layout.setSpacing(8)
         scan_group_layout.setContentsMargins(16, 12, 16, 12)
@@ -416,7 +504,7 @@ class ClientForm(QWidget):
         recto_layout.setContentsMargins(6, 6, 6, 6)
 
         self.btn_scan_recto = QPushButton("📷  Importer le recto")
-        self.btn_scan_recto.setObjectName("scanBtn")
+        self.btn_scan_recto.setObjectName("scanRectoBtn")
         self.btn_scan_recto.clicked.connect(lambda: self.scan_identity("recto"))
         recto_layout.addWidget(self.btn_scan_recto)
 
@@ -433,7 +521,7 @@ class ClientForm(QWidget):
         verso_layout_tab.setContentsMargins(6, 6, 6, 6)
 
         self.btn_scan_verso = QPushButton("📷  Importer le verso")
-        self.btn_scan_verso.setObjectName("scanBtn")
+        self.btn_scan_verso.setObjectName("scanVersoBtn")
         self.btn_scan_verso.clicked.connect(lambda: self.scan_identity("verso"))
         verso_layout_tab.addWidget(self.btn_scan_verso)
 
@@ -459,52 +547,23 @@ class ClientForm(QWidget):
 
         self.btn_cancel = QPushButton("❌ Annuler")
         self.btn_cancel.setObjectName("cancelBtn")
-        self.btn_cancel.setStyleSheet("""
-            QPushButton {
-                background-color: #F1F5F9;
-                color: #475569;
-                border: none;
-                border-radius: 10px;
-                padding: 12px 28px;
-                font-size: 15px;
-                font-weight: 600;
-                min-height: 40px;
-            }
-            QPushButton:hover {
-                background-color: #E2E8F0;
-                color: #334155;
-            }
-        """)
+        self.btn_cancel.setStyleSheet(
+            "background-color: #F1F5F9; color: #475569; border: 1px solid #E5E7EB; border-radius: 10px; padding: 9px 16px; min-height: 40px; font-weight: 600;"
+        )
         self.btn_cancel.clicked.connect(self.back_to_list.emit)
 
         self.btn_save = QPushButton("💾 Enregistrer")
         self.btn_save.setObjectName("saveBtn")
-        self.btn_save.setStyleSheet("""
-            QPushButton {
-                background-color: #22C55E;
-                color: #FFFFFF;
-                border: none;
-                border-radius: 10px;
-                padding: 12px 28px;
-                font-size: 15px;
-                font-weight: 700;
-                min-height: 40px;
-            }
-            QPushButton:hover {
-                background-color: #16A34A;
-                color: #FFFFFF;
-            }
-            QPushButton:pressed {
-                background-color: #15803D;
-                color: #FFFFFF;
-            }
-        """)
+        self.btn_save.setStyleSheet(
+            "background-color: #2563EB; color: white; border: none; border-radius: 10px; padding: 9px 16px; min-height: 40px; font-weight: 600;"
+        )
         self.btn_save.clicked.connect(self.save_client)
 
         btn_layout.addWidget(self.btn_cancel)
         btn_layout.addWidget(self.btn_save)
 
-        scroll_layout.addLayout(btn_layout)
+        content_layout.addLayout(btn_layout)
+        scroll_layout.addWidget(content_card)
 
         scroll.setWidget(scroll_widget)
         main_layout.addWidget(scroll, 1)

@@ -9,38 +9,33 @@ from PySide6.QtWidgets import (
     QComboBox, QLabel, QDialog, QTextEdit,
     QFileDialog, QFrame, QScrollArea, QAbstractItemView
 )
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, Signal, QSize
 from PySide6.QtGui import QColor
 from datetime import datetime
 from pathlib import Path
+
+try:
+    import qtawesome as qta
+    HAS_QT_AWESOME = True
+except ImportError:
+    HAS_QT_AWESOME = False
 
 from ...database.connexion import db
 from ..widgets.demande_form import DemandeForm
 from ...utils.exporter import exporter
 from ...utils.message_box import MessageBox
+from ..style import get_app_theme, get_demande_status_map
 
 
 class DemandesPage(QWidget):
     """Page Demandes - Style SIGB-CI"""
     
-    # Couleurs harmonisées avec le design SIGB-CI
-    COLORS = {
-        'primary': '#2563EB',
-        'primary_light': '#3B82F6',
-        'primary_dark': '#1D4ED8',
-        'success': '#22C55E',
-        'warning': '#F59E0B',
-        'danger': '#EF4444',
-        'info': '#3B82F6',
-        'text': '#111827',
-        'text_secondary': '#6B7280',
-        'text_light': '#9CA3AF',
-        'border': '#E5E7EB',
-        'bg': '#F5F7FA',
-        'white': '#FFFFFF',
+    # Couleurs harmonisées avec le thème global SIGB-CI
+    COLORS = get_app_theme()
+    COLORS.update({
         'card_bg': '#FFFFFF',
         'shadow': 'rgba(15, 23, 42, 0.08)',
-    }
+    })
     
     demande_saved = Signal()
     
@@ -52,10 +47,10 @@ class DemandesPage(QWidget):
         self.demande_form_container = None
         
         self.photos_dir = Path(__file__).parent.parent.parent.parent / 'data' / 'photos'
+        self._data_loaded = False
         
         self.setup_ui()
         self.apply_styles()
-        self.load_demandes()
     
     def apply_styles(self):
         """Applique les styles CSS - Style SIGB-CI"""
@@ -106,7 +101,7 @@ class DemandesPage(QWidget):
             
             /* Bouton Export Excel */
             QPushButton#exportBtn {{
-                background: {self.COLORS['success']};
+                background: #111827;
                 color: white;
                 border: none;
                 border-radius: 12px;
@@ -117,27 +112,10 @@ class DemandesPage(QWidget):
                 font-family: 'Segoe UI', Inter, sans-serif;
             }}
             QPushButton#exportBtn:hover {{
-                background: #16A34A;
+                background: #1F2937;
             }}
             QPushButton#exportBtn:pressed {{
-                background: #15803D;
-            }}
-            
-            /* Bouton Actualiser */
-            QPushButton#refreshBtn {{
-                background: #F1F5F9;
-                color: {self.COLORS['text_secondary']};
-                border: 1px solid {self.COLORS['border']};
-                border-radius: 12px;
-                padding: 10px 20px;
-                font-weight: 500;
-                font-size: 13px;
-                min-height: 40px;
-                font-family: 'Segoe UI', Inter, sans-serif;
-            }}
-            QPushButton#refreshBtn:hover {{
-                background: #E2E8F0;
-                color: {self.COLORS['text']};
+                background: #030712;
             }}
             
             /* ComboBox */
@@ -223,52 +201,28 @@ class DemandesPage(QWidget):
                 border-radius: 0 12px 0 0;
             }}
             
-            /* Boutons dans le tableau */
-            QPushButton#statusBtn {{
-                background: {self.COLORS['primary']};
-                color: white;
-                border: none;
-                border-radius: 8px;
-                padding: 4px 12px;
-                font-size: 12px;
-                font-weight: 500;
-                min-height: 28px;
-                font-family: 'Segoe UI', Inter, sans-serif;
+            /* Boutons d'action dans le tableau */
+            QPushButton#statusBtn,
+            QPushButton#editBtn,
+            QPushButton#deleteBtn {{
+                background: {self.COLORS['white']};
+                border: 1px solid {self.COLORS['border']};
+                border-radius: 6px;
+                padding: 0px;
+                min-width: 24px;
+                min-height: 24px;
             }}
             QPushButton#statusBtn:hover {{
                 background: {self.COLORS['primary_light']};
-            }}
-            
-            QPushButton#editBtn {{
-                background: {self.COLORS['warning']};
-                color: white;
-                border: none;
-                border-radius: 8px;
-                padding: 4px 10px;
-                font-size: 12px;
-                font-weight: 500;
-                min-height: 28px;
-                min-width: 28px;
-                font-family: 'Segoe UI', Inter, sans-serif;
+                border-color: {self.COLORS['primary']};
             }}
             QPushButton#editBtn:hover {{
-                background: #D97706;
-            }}
-            
-            QPushButton#deleteBtn {{
-                background: {self.COLORS['danger']};
-                color: white;
-                border: none;
-                border-radius: 8px;
-                padding: 4px 10px;
-                font-size: 12px;
-                font-weight: 500;
-                min-height: 28px;
-                min-width: 28px;
-                font-family: 'Segoe UI', Inter, sans-serif;
+                background: {self.COLORS['primary_light']};
+                border-color: {self.COLORS['warning']};
             }}
             QPushButton#deleteBtn:hover {{
-                background: #DC2626;
+                background: #FEF2F2;
+                border-color: {self.COLORS['danger']};
             }}
             
             /* Scroll Area */
@@ -307,28 +261,6 @@ class DemandesPage(QWidget):
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
         
-        # === EN-TÊTE ===
-        header = QFrame()
-        header.setObjectName("header")
-        header_layout = QHBoxLayout(header)
-        header_layout.setContentsMargins(32, 16, 32, 16)
-        
-        header_left = QVBoxLayout()
-        header_left.setSpacing(2)
-        
-        title = QLabel("📋 Demandes")
-        title.setObjectName("sectionTitle")
-        header_left.addWidget(title)
-        
-        subtitle = QLabel("Gestion des demandes des clients")
-        subtitle.setObjectName("sectionSubtitle")
-        header_left.addWidget(subtitle)
-        
-        header_layout.addLayout(header_left)
-        header_layout.addStretch()
-        
-        main_layout.addWidget(header)
-        
         # === CONTENU ===
         self.demande_stack = QStackedWidget()
         
@@ -345,6 +277,24 @@ class DemandesPage(QWidget):
         
         btn_new = QPushButton("➕ Nouvelle demande")
         btn_new.setObjectName("actionBtn")
+        btn_new.setStyleSheet("""
+            QPushButton#actionBtn {
+                background: #2563EB;
+                color: white;
+                border: none;
+                border-radius: 10px;
+                padding: 8px 14px;
+                font-weight: 600;
+                font-size: 12px;
+                min-height: 32px;
+            }
+            QPushButton#actionBtn:hover {
+                background: #3B82F6;
+            }
+            QPushButton#actionBtn:pressed {
+                background: #1D4ED8;
+            }
+        """)
         btn_new.clicked.connect(self.show_add_demande_form)
         actions.addWidget(btn_new)
         
@@ -361,13 +311,26 @@ class DemandesPage(QWidget):
         
         btn_export_excel = QPushButton("📊 Excel")
         btn_export_excel.setObjectName("exportBtn")
+        btn_export_excel.setStyleSheet("""
+            QPushButton#exportBtn {
+                background: #111827;
+                color: white;
+                border: none;
+                border-radius: 10px;
+                padding: 8px 14px;
+                font-weight: 600;
+                font-size: 12px;
+                min-height: 32px;
+            }
+            QPushButton#exportBtn:hover {
+                background: #1F2937;
+            }
+            QPushButton#exportBtn:pressed {
+                background: #030712;
+            }
+        """)
         btn_export_excel.clicked.connect(self.export_excel)
         actions.addWidget(btn_export_excel)
-        
-        btn_refresh = QPushButton("🔄 Actualiser")
-        btn_refresh.setObjectName("refreshBtn")
-        btn_refresh.clicked.connect(self.load_demandes)
-        actions.addWidget(btn_refresh)
         
         list_layout.addLayout(actions)
         
@@ -375,9 +338,17 @@ class DemandesPage(QWidget):
         self.demandes_table = QTableWidget()
         self.demandes_table.setColumnCount(5)
         self.demandes_table.setHorizontalHeaderLabels(["Client", "Type", "Statut", "Date", "Actions"])
-        self.demandes_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        header = self.demandes_table.horizontalHeader()
+        header.setStretchLastSection(False)
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(4, QHeaderView.ResizeMode.Fixed)
+        self.demandes_table.setColumnWidth(4, 122)
         self.demandes_table.setShowGrid(False)
         self.demandes_table.verticalHeader().setVisible(False)
+        self.demandes_table.verticalHeader().setDefaultSectionSize(56)
         self.demandes_table.setAlternatingRowColors(False)
         self.demandes_table.setMinimumHeight(300)
         self.demandes_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -399,6 +370,8 @@ class DemandesPage(QWidget):
     
     def load_demandes(self):
         try:
+            self.demandes_table.setColumnWidth(4, 122)
+
             filter_text = self.combo_filter.currentText() if hasattr(self, 'combo_filter') else "Tous"
             
             query = """
@@ -427,19 +400,7 @@ class DemandesPage(QWidget):
             
             demandes = db.execute_query(query, tuple(params) if params else None)
             
-            statut_colors = {
-                'en_attente': self.COLORS['warning'],
-                'en_cours': self.COLORS['info'],
-                'traite': self.COLORS['success'],
-                'annule': self.COLORS['text_secondary']
-            }
-            
-            statut_labels = {
-                'en_attente': '⏳ En attente',
-                'en_cours': '🔄 En cours',
-                'traite': '✅ Traité',
-                'annule': '❌ Annulé'
-            }
+            statut_map = get_demande_status_map(self.COLORS)
             
             self.demandes_table.setRowCount(len(demandes) if demandes else 0)
             if demandes:
@@ -455,8 +416,12 @@ class DemandesPage(QWidget):
                     self.demandes_table.setItem(row, 1, type_item)
                     
                     # Statut
-                    statut_item = QTableWidgetItem(statut_labels.get(d['statut'], d['statut']))
-                    statut_item.setForeground(QColor(statut_colors.get(d['statut'], self.COLORS['text_secondary'])))
+                    statut_meta = statut_map.get(d['statut'], {
+                        'color': self.COLORS['text_secondary'],
+                        'label_with_icon': d['statut'],
+                    })
+                    statut_item = QTableWidgetItem(statut_meta['label_with_icon']) # type: ignore
+                    statut_item.setForeground(QColor(statut_meta['color']))
                     statut_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                     self.demandes_table.setItem(row, 2, statut_item)
                     
@@ -469,30 +434,55 @@ class DemandesPage(QWidget):
                     
                     # Actions
                     action_widget = QWidget()
+                    action_widget.setFixedSize(78, 24)
                     action_layout = QHBoxLayout(action_widget)
-                    action_layout.setContentsMargins(4, 4, 4, 4)
-                    action_layout.setSpacing(6)
+                    action_layout.setContentsMargins(0, 0, 0, 0)
+                    action_layout.setSpacing(3)
                     action_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
                     
-                    btn_status = QPushButton("📌 Statut")
+                    btn_status = QPushButton()
+                    btn_status.setFixedSize(24, 24)
+                    btn_status.setCursor(Qt.PointingHandCursor)
+                    btn_status.setToolTip("Changer le statut")
                     btn_status.setObjectName("statusBtn")
+                    if HAS_QT_AWESOME:
+                        btn_status.setIcon(qta.icon('fa5s.flag', color=self.COLORS['primary']))
+                        btn_status.setIconSize(QSize(12, 12))
+                    else:
+                        btn_status.setText("📌")
                     btn_status.clicked.connect(lambda checked, d=d: self.change_statut(d))
                     action_layout.addWidget(btn_status)
                     
-                    btn_edit = QPushButton("✏️")
+                    btn_edit = QPushButton()
+                    btn_edit.setFixedSize(24, 24)
+                    btn_edit.setCursor(Qt.PointingHandCursor)
+                    btn_edit.setToolTip("Modifier")
                     btn_edit.setObjectName("editBtn")
+                    if HAS_QT_AWESOME:
+                        btn_edit.setIcon(qta.icon('fa5s.pen', color=self.COLORS['warning']))
+                        btn_edit.setIconSize(QSize(12, 12))
+                    else:
+                        btn_edit.setText("✏️")
                     btn_edit.clicked.connect(lambda checked, d=d: self.show_edit_demande_form(d))
                     action_layout.addWidget(btn_edit)
                     
-                    btn_delete = QPushButton("🗑️")
+                    btn_delete = QPushButton()
+                    btn_delete.setFixedSize(24, 24)
+                    btn_delete.setCursor(Qt.PointingHandCursor)
+                    btn_delete.setToolTip("Supprimer")
                     btn_delete.setObjectName("deleteBtn")
+                    if HAS_QT_AWESOME:
+                        btn_delete.setIcon(qta.icon('fa5s.trash-alt', color=self.COLORS['danger']))
+                        btn_delete.setIconSize(QSize(12, 12))
+                    else:
+                        btn_delete.setText("🗑️")
                     btn_delete.clicked.connect(lambda checked, d=d: self.delete_demande(d))
                     action_layout.addWidget(btn_delete)
                     
                     self.demandes_table.setCellWidget(row, 4, action_widget)
                     
                     # Hauteur des lignes
-                    self.demandes_table.setRowHeight(row, 44)
+                    self.demandes_table.setRowHeight(row, 56)
                     
         except Exception as e:
             print(f"Erreur chargement demandes: {e}")
@@ -509,7 +499,7 @@ class DemandesPage(QWidget):
         
         if hasattr(self, 'demande_form') and self.demande_form:
             if self.demande_form_container.layout():
-                self.demande_form_container.layout().removeWidget(self.demande_form)
+                self.demande_form_container.layout().removeWidget(self.demande_form) # type: ignore
             self.demande_form.deleteLater()
             self.demande_form = None
         
@@ -518,7 +508,7 @@ class DemandesPage(QWidget):
         self.demande_form.demande_saved.connect(self.on_demande_saved)
         
         if self.demande_form_container.layout():
-            self.demande_form_container.layout().addWidget(self.demande_form)
+            self.demande_form_container.layout().addWidget(self.demande_form) # type: ignore
         
         self.demande_form_container.show()
         assert self.demande_stack is not None

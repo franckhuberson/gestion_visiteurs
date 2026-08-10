@@ -42,8 +42,6 @@ class GoogleDriveStorage:
             
         self.creds_path = self.data_dir / 'credentials.json'
         self.token_path = self.data_dir / 'token.pickle'
-        
-        self.authenticate()
     
     def authenticate(self):
         """Authentifie et gère automatiquement le rafraîchissement du token"""

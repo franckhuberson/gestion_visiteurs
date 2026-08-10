@@ -5,6 +5,7 @@ Style conforme au design SIGB-CI
 import sys
 import os
 from datetime import datetime
+import traceback
 import locale
 
 # Forcer la locale française pour les dates
@@ -33,26 +34,19 @@ from src.gui.pages.demandes_page import DemandesPage
 from src.gui.pages.stats_page import StatsPage
 from src.gui.pages.backups_page import BackupsPage
 from src.gui.pages.settings_page import SettingsPage
+from src.gui.style import get_app_theme
 
 
 class MainWindow(QMainWindow):
     """Fenêtre principale - Secretariat SIGB-CI"""
     
-    # Couleurs harmonisées avec le design
-    COLORS = {
-        'primary': '#2563EB',
-        'primary_light': '#3B82F6',
-        'success': '#22C55E',
-        'warning': '#F59E0B',
-        'danger': '#EF4444',
-        'info': '#E5E7EB',
-        'text': '#111827',
-        'text_secondary': '#6B7280',
-        'sidebar': '#0F172A',
+    # Couleurs harmonisées avec le design global
+    COLORS = get_app_theme()
+    COLORS.update({
+        'sidebar': '#111827',
         'bg': '#F5F7FA',
         'white': '#FFFFFF',
-        'border': '#E5E7EB',
-    }
+    })
     
     def __init__(self):
         super().__init__()
@@ -71,10 +65,19 @@ class MainWindow(QMainWindow):
         self.current_user = auth.current_user
         self.pages = {}
         self.nav_buttons = []
+        self.page_factories = {
+            "dashboard": lambda: DashboardPage(self),
+            "clients": lambda: ClientsPage(self),
+            "demandes": lambda: DemandesPage(self),
+            "stats": lambda: StatsPage(self),
+            "backups": lambda: BackupsPage(self),
+            "settings": lambda: SettingsPage(self),
+        }
         
         self.setup_ui()
         self.center_window()
         self.apply_styles()
+        self._ensure_page("dashboard")
         self.navigate_to("dashboard")
     
     def center_window(self):
@@ -240,20 +243,6 @@ class MainWindow(QMainWindow):
             }
         """)
         
-        # Création des pages
-        self.pages = {
-            "dashboard": DashboardPage(self),
-            "clients": ClientsPage(self),
-            "demandes": DemandesPage(self),
-            "stats": StatsPage(self),
-            "backups": BackupsPage(self),
-            "settings": SettingsPage(self)
-        }
-        
-        for page in self.pages.values():
-            page.setStyleSheet("background: transparent;")
-            self.stacked.addWidget(page)
-        
         scroll.setWidget(self.stacked)
         content_layout.addWidget(scroll, 1)
         
@@ -365,45 +354,78 @@ class MainWindow(QMainWindow):
         
         return header
     
-    def navigate_to(self, page_id):
+    def _ensure_page(self, page_id):
         if page_id in self.pages:
-            self.stacked.setCurrentWidget(self.pages[page_id])
-            
-            titles = {
-                "dashboard": ("Tableau de bord", "Vue d'ensemble"),
-                "clients": ("Clients", "Gestion des clients"),
-                "demandes": ("Demandes", "Suivi des demandes"),
-                "stats": ("Statistiques", "Analyse des données"),
-                "backups": ("Sauvegardes", "Gestion des sauvegardes"),
-                "settings": ("Paramètres", "Configuration")
-            }
-            
-            title, subtitle = titles.get(page_id, ("Page", ""))
-            self.page_title.setText(title)
-            self.page_subtitle.setText(subtitle)
-            
-            # Mettre à jour l'état actif des boutons
-            for btn in self.nav_buttons:
-                is_active = btn.property("page") == page_id
-                btn.setProperty("active", is_active)
-                self.style().polish(btn)
-            
-            # Charger les données de la page
-            self.load_page_data(page_id)
+            return self.pages[page_id]
+
+        factory = self.page_factories.get(page_id)
+        if factory is None:
+            return None
+
+        try:
+            page = factory()
+            # Ne pas écraser le style des pages qui définissent déjà leur propre feuille de style.
+            if not page.styleSheet().strip():
+                page.setStyleSheet("background: transparent;")
+            self.stacked.addWidget(page)
+            self.pages[page_id] = page
+            return page
+        except Exception as e:
+            print(f"Erreur lors de la création de la page '{page_id}': {e}")
+            traceback.print_exc()
+            return None
+
+    def navigate_to(self, page_id):
+        page = self._ensure_page(page_id)
+        if page is None:
+            return
+
+        self.stacked.setCurrentWidget(page)
+        
+        titles = {
+            "dashboard": ("Tableau de bord", "Vue d'ensemble"),
+            "clients": ("Clients", "Gestion des clients"),
+            "demandes": ("Demandes", "Suivi des demandes"),
+            "stats": ("Statistiques", "Analyse des données"),
+            "backups": ("Sauvegardes", "Gestion des sauvegardes"),
+            "settings": ("Paramètres", "Configuration")
+        }
+        
+        title, subtitle = titles.get(page_id, ("Page", ""))
+        self.page_title.setText(title)
+        self.page_subtitle.setText(subtitle)
+        
+        # Mettre à jour l'état actif des boutons
+        for btn in self.nav_buttons:
+            is_active = btn.property("page") == page_id
+            btn.setProperty("active", is_active)
+            self.style().polish(btn)
+        
+        # Charger les données de la page seulement au premier accès
+        self.load_page_data(page_id)
     
     def load_page_data(self, page_id):
-        """Charge les données de la page sélectionnée"""
+        """Charge les données de la page sélectionnée uniquement au premier accès."""
+        page = self.pages.get(page_id)
+        if page is None:
+            return
+
+        if getattr(page, "_data_loaded", False):
+            return
+
+        page._data_loaded = True
+
         try:
-            if page_id == "dashboard" and hasattr(self.pages[page_id], 'load_data'):
-                self.pages[page_id].load_data()
-            elif page_id == "clients" and hasattr(self.pages[page_id], 'load_clients'):
-                self.pages[page_id].load_clients()
-            elif page_id == "demandes" and hasattr(self.pages[page_id], 'load_demandes'):
-                self.pages[page_id].load_demandes()
-            elif page_id == "backups" and hasattr(self.pages[page_id], 'load_backups'):
-                self.pages[page_id].load_backups()
-            elif page_id == "stats" and hasattr(self.pages[page_id], 'load_stats'):
-                self.pages[page_id].load_stats()
+            if page_id == "dashboard" and hasattr(page, 'load_data'):
+                page.load_data()
+            elif page_id == "clients" and hasattr(page, 'load_clients'):
+                page.load_clients()
+            elif page_id == "demandes" and hasattr(page, 'load_demandes'):
+                page.load_demandes()
+            elif page_id == "backups" and hasattr(page, 'load_backups'):
+                page.load_backups()
+            elif page_id == "stats" and hasattr(page, 'load_stats'):
+                page.load_stats()
         except Exception as e:
             print(f"Erreur lors du chargement de {page_id}: {e}")
     

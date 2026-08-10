@@ -18,10 +18,18 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
 
 from src.database.connexion import db
 from src.security.auth import auth
+from src.gui.style import get_app_theme
+from src.utils.message_box import MessageBox
 
 
 class DemandeForm(QWidget):
     """Formulaire de demande en pleine page"""
+
+    COLORS = get_app_theme()
+    COLORS.update({
+        'card_bg': '#FFFFFF',
+        'shadow': 'rgba(15, 23, 42, 0.08)',
+    })
 
     back_to_list = Signal()
     demande_saved = Signal()
@@ -41,145 +49,178 @@ class DemandeForm(QWidget):
             self.load_demande_data()
 
     def apply_styles(self):
-        self.setStyleSheet("""
-            QWidget#formContainer {
-                background: #F8FAFC;
-                border-radius: 16px;
-            }
+        colors = self.COLORS
+        self.setStyleSheet(f"""
+            QWidget#formContainer {{
+                background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #F8FAFC, stop:1 #F3F6FB);
+                border: 1px solid #E2E8F0;
+                border-radius: 24px;
+            }}
+            QFrame#headerCard {{
+                background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #FFFFFF, stop:1 #F8FAFC);
+                border: 1px solid #E2E8F0;
+                border-radius: 20px;
+                padding: 18px 22px;
+            }}
+            QFrame#contentCard {{
+                background: white;
+                border: 1px solid #E2E8F0;
+                border-radius: 20px;
+                padding: 22px;
+            }}
 
-            QLabel#title {
-                font-size: 22px;
+            QLabel#title {{
+                font-size: 24px;
                 font-weight: 700;
-                color: #0F172A;
-            }
-            QLabel#subtitle {
+                color: {colors['text']};
+                letter-spacing: -0.3px;
+            }}
+            QLabel#subtitle, QLabel#formHint {{
                 font-size: 14px;
-                color: #64748B;
-            }
-            QLabel#fieldLabel {
+                color: {colors['text_secondary']};
+            }}
+            QLabel#formHint {{
+                padding-top: 3px;
+                font-size: 12px;
+            }}
+            QLabel#fieldLabel {{
                 font-weight: 600;
-                color: #334155;
+                color: {colors['text']};
                 font-size: 13px;
                 background: transparent;
-            }
+                padding-bottom: 2px;
+            }}
 
-            QComboBox {
-                border: 2px solid #E2E8F0;
-                border-radius: 10px;
+            QComboBox, QTextEdit {{
+                border: 1px solid #D7E2EE;
+                border-radius: 14px;
                 padding: 10px 14px;
                 font-size: 14px;
-                min-height: 38px;
-                background: #FFFFFF;
-                color: #0F172A;
-            }
-            QComboBox:hover {
-                border-color: #94A3B8;
-            }
-            QComboBox:focus {
-                border-color: #4F46E5;
-            }
-            QComboBox::drop-down {
+                min-height: 46px;
+                background: #F8FBFF;
+                color: {colors['text']};
+                font-family: 'Segoe UI', Inter, sans-serif;
+                selection-background-color: #BFDBFE;
+            }}
+            QComboBox:hover, QTextEdit:hover {{
+                border-color: #AFC4DA;
+                background: #FCFDFF;
+            }}
+            QComboBox:focus, QTextEdit:focus {{
+                border: 2px solid {colors['primary']};
+                background: white;
+                outline: none;
+            }}
+            QTextEdit[error="true"] {{
+                border-color: {colors['danger']};
+                background: #FEF2F2;
+            }}
+            QComboBox {{
+                padding-right: 36px;
+            }}
+            QComboBox::drop-down {{
                 border: none;
                 width: 30px;
                 background: transparent;
-            }
-            QComboBox::down-arrow {
+            }}
+            QComboBox::down-arrow {{
                 image: none;
                 border-left: 5px solid transparent;
                 border-right: 5px solid transparent;
-                border-top: 6px solid #64748B;
+                border-top: 6px solid {colors['text_secondary']};
                 margin-right: 10px;
-            }
-            QComboBox QAbstractItemView {
-                background: #FFFFFF;
-                border: 1px solid #E2E8F0;
-                border-radius: 8px;
+            }}
+            QComboBox QAbstractItemView {{
+                background: {colors['white']};
+                border: 1px solid {colors['border']};
+                border-radius: 12px;
                 padding: 4px;
-            }
-            QComboBox QAbstractItemView::item {
+            }}
+            QComboBox QAbstractItemView::item {{
                 padding: 8px 12px;
                 border-radius: 6px;
-                color: #0F172A;
-            }
-            QComboBox QAbstractItemView::item:hover {
+                color: {colors['text']};
+            }}
+            QComboBox QAbstractItemView::item:hover {{
                 background: #F1F5F9;
-            }
-            QComboBox QAbstractItemView::item:selected {
+            }}
+            QComboBox QAbstractItemView::item:selected {{
                 background: #EEF2FF;
-                color: #4F46E5;
-            }
+                color: {colors['primary']};
+            }}
 
-            QTextEdit {
-                border: 2px solid #E2E8F0;
-                border-radius: 10px;
-                padding: 10px 14px;
-                font-size: 14px;
-                min-height: 38px;
-                background: #FFFFFF;
-                color: #0F172A;
-            }
-            QTextEdit:focus {
-                border-color: #4F46E5;
-            }
-            QTextEdit[error="true"] {
-                border-color: #EF4444;
-                background: #FEF2F2;
-            }
-
-            QPushButton#saveBtn {
-                background-color: #22C55E;
-                color: #FFFFFF;
+            QPushButton#saveBtn {{
+                background-color: #2563EB;
+                color: white;
                 border: none;
                 border-radius: 10px;
-                padding: 12px 28px;
-                font-size: 15px;
-                font-weight: 700;
+                padding: 9px 16px;
                 min-height: 40px;
-            }
-            QPushButton#saveBtn:hover {
-                background-color: #16A34A;
-                color: #FFFFFF;
-            }
-            QPushButton#saveBtn:pressed {
-                background-color: #15803D;
-                color: #FFFFFF;
-            }
-            QPushButton#saveBtn:disabled {
+                font-family: 'Segoe UI', Inter, sans-serif;
+                font-weight: 600;
+            }}
+            QPushButton#saveBtn:hover {{
+                background-color: #3B82F6;
+            }}
+            QPushButton#saveBtn:pressed {{
+                background-color: #1D4ED8;
+            }}
+            QPushButton#saveBtn:disabled {{
                 background-color: #A7F3D0;
                 color: #F9FAFB;
-            }
-
-            QPushButton#cancelBtn {
-                background: #F1F5F9;
+            }}
+            QPushButton#cancelBtn {{
+                background-color: #F1F5F9;
                 color: #475569;
-                border: none;
+                border: 1px solid #E5E7EB;
                 border-radius: 10px;
-                padding: 12px 28px;
-                font-size: 15px;
-                font-weight: 600;
+                padding: 9px 16px;
                 min-height: 40px;
-            }
-            QPushButton#cancelBtn:hover {
-                background: #E2E8F0;
-            }
+                font-family: 'Segoe UI', Inter, sans-serif;
+                font-weight: 600;
+            }}
+            QPushButton#cancelBtn:hover {{
+                background-color: #E2E8F0;
+                color: #334155;
+            }}
 
-            QScrollArea {
+            QScrollArea {{
                 border: none;
                 background: transparent;
-            }
-            QScrollBar:vertical {
-                width: 6px;
-                background: transparent;
-                border-radius: 3px;
-            }
-            QScrollBar::handle:vertical {
+            }}
+            QScrollBar:vertical {{
+                background: #F1F5F9;
+                width: 8px;
+                border-radius: 4px;
+            }}
+            QScrollBar::handle:vertical {{
                 background: #CBD5E1;
-                border-radius: 3px;
+                border-radius: 4px;
                 min-height: 30px;
-            }
-            QScrollBar::handle:vertical:hover {
+            }}
+            QScrollBar::handle:vertical:hover {{
                 background: #94A3B8;
-            }
+            }}
+        """)
+
+    def _style_input_widget(self, widget):
+        widget_class = type(widget).__name__
+        widget.setStyleSheet(f"""
+            {widget_class} {{
+                border: 1px solid #D7E2EE;
+                border-radius: 14px;
+                padding: 10px 14px;
+                min-height: 46px;
+                background: #F8FBFF;
+                color: #111827;
+                font-size: 14px;
+                font-family: 'Segoe UI', Inter, sans-serif;
+            }}
+            {widget_class}:focus {{
+                border: 2px solid #2563EB;
+                background: white;
+                outline: none;
+            }}
         """)
 
     def setup_ui(self):
@@ -189,7 +230,7 @@ class DemandeForm(QWidget):
         main_layout.setSpacing(0)
 
         header = QFrame()
-        header.setStyleSheet("background: white; border-bottom: 1px solid #E2E8F0; padding: 16px 24px;")
+        header.setObjectName("headerCard")
         header_layout = QHBoxLayout(header)
         header_layout.setContentsMargins(0, 0, 0, 0)
 
@@ -204,25 +245,15 @@ class DemandeForm(QWidget):
         subtitle.setObjectName("subtitle")
         header_left.addWidget(subtitle)
 
+        hint = QLabel("Renseignez le destinataire, le type et les détails de la demande.")
+        hint.setObjectName("formHint")
+        header_left.addWidget(hint)
+
         header_layout.addLayout(header_left)
         header_layout.addStretch()
 
         btn_back = QPushButton("← Retour")
-        btn_back.setStyleSheet("""
-            QPushButton {
-                background: transparent;
-                color: #64748B;
-                border: none;
-                padding: 8px 16px;
-                font-weight: 600;
-                font-size: 13px;
-            }
-            QPushButton:hover {
-                color: #0F172A;
-                background: #F1F5F9;
-                border-radius: 8px;
-            }
-        """)
+        btn_back.setObjectName("cancelBtn")
         btn_back.clicked.connect(self.back_to_list.emit)
         header_layout.addWidget(btn_back)
 
@@ -236,8 +267,14 @@ class DemandeForm(QWidget):
         scroll_widget.setStyleSheet("background: transparent;")
         scroll_layout = QVBoxLayout(scroll_widget)
         scroll_layout.setSpacing(16)
-        scroll_layout.setContentsMargins(30, 20, 30, 20)
+        scroll_layout.setContentsMargins(24, 20, 24, 20)
         scroll_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
+
+        content_card = QFrame()
+        content_card.setObjectName("contentCard")
+        content_layout = QVBoxLayout(content_card)
+        content_layout.setContentsMargins(0, 0, 0, 0)
+        content_layout.setSpacing(0)
 
         grid = QGridLayout()
         grid.setVerticalSpacing(12)
@@ -245,16 +282,17 @@ class DemandeForm(QWidget):
         grid.setColumnStretch(1, 1)
 
         # Champ Client
-        lbl_client = QLabel("Client *")
+        lbl_client = QLabel("Client <span style='color:#EF4444;'>*</span>")
         lbl_client.setObjectName("fieldLabel")
         grid.addWidget(lbl_client, 0, 0)
 
         self.combo_client = QComboBox()
         self.combo_client.addItem("Sélectionnez un client...", -1)
+        self._style_input_widget(self.combo_client)
         grid.addWidget(self.combo_client, 0, 1)
 
         # Champ Type de demande
-        lbl_type = QLabel("Type de demande *")
+        lbl_type = QLabel("Type de demande <span style='color:#EF4444;'>*</span>")
         lbl_type.setObjectName("fieldLabel")
         grid.addWidget(lbl_type, 1, 0)
 
@@ -269,6 +307,7 @@ class DemandeForm(QWidget):
             "Entretien",
             "Autre"
         ])
+        self._style_input_widget(self.combo_type)
         grid.addWidget(self.combo_type, 1, 1)
 
         # Champ Description
@@ -279,66 +318,35 @@ class DemandeForm(QWidget):
         self.input_description = QTextEdit()
         self.input_description.setPlaceholderText("Détails de la demande...")
         self.input_description.setMaximumHeight(100)
+        self._style_input_widget(self.input_description)
         grid.addWidget(self.input_description, 2, 1)
 
-        scroll_layout.addLayout(grid)
+        content_layout.addLayout(grid)
+        content_layout.addSpacing(16)
 
-        # Ajouter un espacement pour pousser les boutons vers le bas
-        scroll_layout.addStretch()
-
-        # Boutons
         btn_layout = QHBoxLayout()
         btn_layout.setSpacing(12)
         btn_layout.addStretch()
 
         self.btn_cancel = QPushButton("❌ Annuler")
         self.btn_cancel.setObjectName("cancelBtn")
-        self.btn_cancel.setStyleSheet("""
-            QPushButton {
-                background-color: #F1F5F9;
-                color: #475569;
-                border: none;
-                border-radius: 10px;
-                padding: 12px 28px;
-                font-size: 15px;
-                font-weight: 600;
-                min-height: 40px;
-            }
-            QPushButton:hover {
-                background-color: #E2E8F0;
-                color: #334155;
-            }
-        """)
+        self.btn_cancel.setStyleSheet(
+            "background-color: #F1F5F9; color: #475569; border: 1px solid #E5E7EB; border-radius: 10px; padding: 9px 16px; min-height: 40px; font-weight: 600;"
+        )
         self.btn_cancel.clicked.connect(self.back_to_list.emit)
 
         self.btn_save = QPushButton("💾 Enregistrer")
         self.btn_save.setObjectName("saveBtn")
-        self.btn_save.setStyleSheet("""
-            QPushButton {
-                background-color: #22C55E;
-                color: #FFFFFF;
-                border: none;
-                border-radius: 10px;
-                padding: 12px 28px;
-                font-size: 15px;
-                font-weight: 700;
-                min-height: 40px;
-            }
-            QPushButton:hover {
-                background-color: #16A34A;
-                color: #FFFFFF;
-            }
-            QPushButton:pressed {
-                background-color: #15803D;
-                color: #FFFFFF;
-            }
-        """)
+        self.btn_save.setStyleSheet(
+            "background-color: #2563EB; color: white; border: none; border-radius: 10px; padding: 9px 16px; min-height: 40px; font-weight: 600;"
+        )
         self.btn_save.clicked.connect(self.save_demande)
 
         btn_layout.addWidget(self.btn_cancel)
         btn_layout.addWidget(self.btn_save)
 
-        scroll_layout.addLayout(btn_layout)
+        content_layout.addLayout(btn_layout)
+        scroll_layout.addWidget(content_card)
 
         scroll.setWidget(scroll_widget)
         main_layout.addWidget(scroll, 1)
@@ -399,11 +407,10 @@ class DemandeForm(QWidget):
             errors.append("Type de demande")
 
         if errors:
-            QMessageBox.warning(
+            MessageBox.warning(
                 self,
                 "⚠️ Champs obligatoires",
-                "Veuillez remplir les champs suivants:\n- " + "\n- ".join(errors),
-                QMessageBox.StandardButton.Ok
+                "Veuillez remplir les champs suivants:\n- " + "\n- ".join(errors)
             )
             return
 
@@ -415,9 +422,9 @@ class DemandeForm(QWidget):
                         type_demande = %s,
                         description = %s
                     WHERE id = %s
-                """, (client_id, type_demande, description, self.demande_data['id']))
+                """, (client_id, type_demande, description, self.demande_data['id'])) # type: ignore
 
-                QMessageBox.information(self, "✅ Succès", "Demande modifiée avec succès !", QMessageBox.StandardButton.Ok)
+                MessageBox.information(self, "✅ Succès", "Demande modifiée avec succès !")
             else:
                 demande_id = db.insert_and_get_id("""
                     INSERT INTO demandes (
@@ -447,10 +454,10 @@ class DemandeForm(QWidget):
                 except Exception as notif_error:
                     print(f"❌ Erreur notification: {notif_error}")
 
-                QMessageBox.information(self, "✅ Succès", "Demande créée avec succès !\n\n📧 Une notification a été envoyée.", QMessageBox.StandardButton.Ok)
+                MessageBox.information(self, "✅ Succès", "Demande créée avec succès !\n\n📧 Une notification a été envoyée.")
 
             self.demande_saved.emit()
             self.back_to_list.emit()
 
         except Exception as e:
-            QMessageBox.critical(self, "❌ Erreur", f"Erreur: {str(e)}", QMessageBox.StandardButton.Ok)
+            MessageBox.critical(self, "❌ Erreur", f"Erreur: {str(e)}")

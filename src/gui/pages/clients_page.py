@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../..'))
 from src.database.connexion import db
 from src.gui.widgets.client_form import ClientForm
 from src.utils.message_box import MessageBox  # ✅ Import de MessageBox
+from src.gui.style import get_app_theme
 
 # Icônes professionnelles
 try:
@@ -34,24 +35,12 @@ except ImportError:
 class ClientsPage(QWidget):
     """Page Gestion des clients - Style SIGB-CI"""
     
-    # Couleurs harmonisées avec le design SIGB-CI
-    COLORS = {
-        'primary': '#2563EB',
-        'primary_light': '#3B82F6',
-        'primary_dark': '#1D4ED8',
-        'success': '#22C55E',
-        'warning': '#F59E0B',
-        'danger': '#EF4444',
-        'info': '#3B82F6',
-        'text': '#111827',
-        'text_secondary': '#6B7280',
-        'text_light': '#9CA3AF',
-        'border': '#E5E7EB',
-        'bg': '#F5F7FA',
-        'white': '#FFFFFF',
+    # Couleurs harmonisées avec le thème global SIGB-CI
+    COLORS = get_app_theme()
+    COLORS.update({
         'card_bg': '#FFFFFF',
         'shadow': 'rgba(15, 23, 42, 0.08)',
-    }
+    })
     
     client_saved = Signal()
     
@@ -63,9 +52,9 @@ class ClientsPage(QWidget):
         self.client_form_container = None
         
         self.photos_dir = Path(__file__).parent.parent.parent.parent / 'data' / 'photos'
+        self._data_loaded = False
         
         self.setup_ui()
-        self.load_clients()
     
     def apply_styles(self):
         """Applique les styles CSS - Style SIGB-CI"""
@@ -158,6 +147,30 @@ class ClientsPage(QWidget):
             QHeaderView::section:last {{
                 border-radius: 0 12px 0 0;
             }}
+
+            /* Boutons d'action dans le tableau */
+            QPushButton#viewBtn,
+            QPushButton#editBtn,
+            QPushButton#deleteBtn {{
+                background: {self.COLORS['white']};
+                border: 1px solid {self.COLORS['border']};
+                border-radius: 6px;
+                padding: 0px;
+                min-width: 24px;
+                min-height: 24px;
+            }}
+            QPushButton#viewBtn:hover {{
+                background: {self.COLORS['primary_light']};
+                border-color: {self.COLORS['primary']};
+            }}
+            QPushButton#editBtn:hover {{
+                background: {self.COLORS['primary_light']};
+                border-color: {self.COLORS['warning']};
+            }}
+            QPushButton#deleteBtn:hover {{
+                background: #FEF2F2;
+                border-color: {self.COLORS['danger']};
+            }}
             
             /* Form Container */
             QFrame#formContainer {{
@@ -180,30 +193,36 @@ class ClientsPage(QWidget):
         list_layout.setContentsMargins(0, 0, 0, 0)
         list_layout.setSpacing(0)
         
-        header = QFrame()
-        header.setObjectName("header")
-        header_layout = QHBoxLayout(header)
-        header_layout.setContentsMargins(32, 16, 32, 16)
-        
-        header_left = QVBoxLayout()
-        header_left.setSpacing(2)
-        
-        title = QLabel("👤 Clients")
-        title.setObjectName("sectionTitle")
-        header_left.addWidget(title)
-        
-        subtitle = QLabel("Gestion des clients et visiteurs")
-        subtitle.setObjectName("sectionSubtitle")
-        header_left.addWidget(subtitle)
-        
-        header_layout.addLayout(header_left)
-        header_layout.addStretch()
+        content_widget = QWidget()
+        content_widget.setStyleSheet("background: transparent;")
+        content_layout = QVBoxLayout(content_widget)
+        content_layout.setContentsMargins(32, 20, 32, 32)
+        content_layout.setSpacing(16)
         
         actions = QHBoxLayout()
         actions.setSpacing(12)
+        actions.setContentsMargins(0, 0, 0, 0)
         
         btn_new = QPushButton("➕ Nouveau client")
         btn_new.setObjectName("actionBtn")
+        btn_new.setStyleSheet("""
+            QPushButton#actionBtn {
+                background: #2563EB;
+                color: white;
+                border: none;
+                border-radius: 10px;
+                padding: 8px 14px;
+                font-weight: 600;
+                font-size: 12px;
+                min-height: 32px;
+            }
+            QPushButton#actionBtn:hover {
+                background: #3B82F6;
+            }
+            QPushButton#actionBtn:pressed {
+                background: #1D4ED8;
+            }
+        """)
         btn_new.clicked.connect(self.show_add_client_form)
         actions.addWidget(btn_new)
         
@@ -211,23 +230,26 @@ class ClientsPage(QWidget):
         
         self.count_label = QLabel("0 visiteurs")
         self.count_label.setObjectName("countLabel")
+        self.count_label.setStyleSheet("color: #6B7280; font-size: 13px; font-weight: 600; background: transparent;")
         actions.addWidget(self.count_label)
         
-        header_layout.addLayout(actions)
-        list_layout.addWidget(header)
-        
-        content_widget = QWidget()
-        content_widget.setStyleSheet("background: transparent;")
-        content_layout = QVBoxLayout(content_widget)
-        content_layout.setContentsMargins(32, 20, 32, 32)
-        content_layout.setSpacing(16)
+        content_layout.addLayout(actions)
         
         self.clients_table = QTableWidget()
         self.clients_table.setColumnCount(7)
         self.clients_table.setHorizontalHeaderLabels(["Nom", "Prénom", "Email", "Téléphone", "Profession", "Date", "Actions"])
-        self.clients_table.verticalHeader().setDefaultSectionSize(45)
+        self.clients_table.verticalHeader().setDefaultSectionSize(56)
         self.clients_table.verticalHeader().setVisible(False)
-        self.clients_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        header = self.clients_table.horizontalHeader()
+        header.setStretchLastSection(False)
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(6, QHeaderView.ResizeMode.Fixed)
+        self.clients_table.setColumnWidth(6, 130)
         self.clients_table.setShowGrid(False)
         self.clients_table.setMinimumHeight(320)
         self.clients_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -254,6 +276,8 @@ class ClientsPage(QWidget):
     
     def load_clients(self):
         try:
+            self.clients_table.setColumnWidth(6, 130)
+
             clients = db.execute_query("""
                 SELECT id, nom, prenom, email, telephone, profession, date_arrivee
                 FROM visiteurs
@@ -266,7 +290,7 @@ class ClientsPage(QWidget):
             self.clients_table.setRowCount(count)
             
             for row in range(count):
-                self.clients_table.setRowHeight(row, 45)
+                self.clients_table.setRowHeight(row, 56)
             
             if clients:
                 for row, c in enumerate(clients):
@@ -281,32 +305,22 @@ class ClientsPage(QWidget):
                     
                     # === BOUTONS D'ACTION AVEC FOND BLANC ===
                     action_widget = QWidget()
+                    action_widget.setFixedSize(78, 24)
                     action_layout = QHBoxLayout(action_widget)
-                    action_layout.setContentsMargins(2, 2, 2, 2)
-                    action_layout.setSpacing(6)
-                    action_layout.setAlignment(Qt.AlignCenter)
+                    action_layout.setContentsMargins(0, 0, 0, 0)
+                    action_layout.setSpacing(3)
+                    action_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
                     
                     # Bouton Voir
                     btn_view = QPushButton()
-                    btn_view.setFixedSize(28, 28)
-                    btn_view.setCursor(Qt.PointingHandCursor)
+                    btn_view.setFixedSize(24, 24)
+                    btn_view.setCursor(Qt.PointingHandCursor) # type: ignore
                     btn_view.setToolTip("Voir les détails")
-                    btn_view.setStyleSheet(f"""
-                        QPushButton {{
-                            background: {self.COLORS['white']};
-                            border: 1px solid {self.COLORS['border']};
-                            border-radius: 6px;
-                            padding: 2px;
-                        }}
-                        QPushButton:hover {{
-                            background: {self.COLORS['primary_light']};
-                            border-color: {self.COLORS['primary']};
-                        }}
-                    """)
+                    btn_view.setObjectName("viewBtn")
                     if HAS_QT_AWESOME:
-                        icon = qta.icon('fa5s.eye', color=self.COLORS['primary'])
+                        icon = qta.icon('fa5s.eye', color=self.COLORS['primary']) # type: ignore
                         btn_view.setIcon(icon)
-                        btn_view.setIconSize(QSize(14, 14))
+                        btn_view.setIconSize(QSize(12, 12))
                     else:
                         btn_view.setText("👁")
                     btn_view.clicked.connect(lambda checked, client_id=c['id']: self.view_client(client_id))
@@ -314,25 +328,14 @@ class ClientsPage(QWidget):
                     
                     # Bouton Modifier
                     btn_edit = QPushButton()
-                    btn_edit.setFixedSize(28, 28)
-                    btn_edit.setCursor(Qt.PointingHandCursor)
+                    btn_edit.setFixedSize(24, 24)
+                    btn_edit.setCursor(Qt.PointingHandCursor) # type: ignore
                     btn_edit.setToolTip("Modifier")
-                    btn_edit.setStyleSheet(f"""
-                        QPushButton {{
-                            background: {self.COLORS['white']};
-                            border: 1px solid {self.COLORS['border']};
-                            border-radius: 6px;
-                            padding: 2px;
-                        }}
-                        QPushButton:hover {{
-                            background: {self.COLORS['primary_light']};
-                            border-color: {self.COLORS['warning']};
-                        }}
-                    """)
+                    btn_edit.setObjectName("editBtn")
                     if HAS_QT_AWESOME:
-                        icon = qta.icon('fa5s.pen', color=self.COLORS['warning'])
+                        icon = qta.icon('fa5s.pen', color=self.COLORS['warning']) # type: ignore
                         btn_edit.setIcon(icon)
-                        btn_edit.setIconSize(QSize(14, 14))
+                        btn_edit.setIconSize(QSize(12, 12))
                     else:
                         btn_edit.setText("✏️")
                     btn_edit.clicked.connect(lambda checked, client_id=c['id']: self.edit_client(client_id))
@@ -340,32 +343,20 @@ class ClientsPage(QWidget):
                     
                     # Bouton Supprimer
                     btn_delete = QPushButton()
-                    btn_delete.setFixedSize(28, 28)
-                    btn_delete.setCursor(Qt.PointingHandCursor)
+                    btn_delete.setFixedSize(24, 24)
+                    btn_delete.setCursor(Qt.PointingHandCursor) # type: ignore
                     btn_delete.setToolTip("Supprimer")
-                    btn_delete.setStyleSheet(f"""
-                        QPushButton {{
-                            background: {self.COLORS['white']};
-                            border: 1px solid {self.COLORS['border']};
-                            border-radius: 6px;
-                            padding: 2px;
-                        }}
-                        QPushButton:hover {{
-                            background: #FEF2F2;
-                            border-color: {self.COLORS['danger']};
-                        }}
-                    """)
+                    btn_delete.setObjectName("deleteBtn")
                     if HAS_QT_AWESOME:
-                        icon = qta.icon('fa5s.trash-alt', color=self.COLORS['danger'])
+                        icon = qta.icon('fa5s.trash-alt', color=self.COLORS['danger']) # type: ignore
                         btn_delete.setIcon(icon)
-                        btn_delete.setIconSize(QSize(14, 14))
+                        btn_delete.setIconSize(QSize(12, 12))
                     else:
                         btn_delete.setText("🗑️")
                     btn_delete.clicked.connect(lambda checked, client_id=c['id'], nom=c['nom'], prenom=c['prenom']: 
                         self.delete_client(client_id, nom, prenom))
                     action_layout.addWidget(btn_delete)
                     
-                    action_layout.addStretch()
                     self.clients_table.setCellWidget(row, 6, action_widget)
                     
         except Exception as e:
@@ -488,7 +479,7 @@ class ClientsPage(QWidget):
             if recto_path or verso_path:
                 photos_grid = QHBoxLayout()
                 photos_grid.setSpacing(20)
-                photos_grid.setAlignment(Qt.AlignCenter)
+                photos_grid.setAlignment(Qt.AlignmentFlag.AlignCenter)
                 
                 if recto_path:
                     recto_frame = QFrame()
@@ -500,7 +491,7 @@ class ClientsPage(QWidget):
                     """)
                     recto_layout = QVBoxLayout(recto_frame)
                     recto_layout.setSpacing(8)
-                    recto_layout.setAlignment(Qt.AlignCenter)
+                    recto_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
                     
                     recto_label = QLabel("Recto")
                     recto_label.setStyleSheet(f"""
@@ -508,7 +499,7 @@ class ClientsPage(QWidget):
                         color: {self.COLORS['text_secondary']};
                         font-size: 12px;
                     """)
-                    recto_label.setAlignment(Qt.AlignCenter)
+                    recto_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
                     recto_layout.addWidget(recto_label)
                     
                     recto_pixmap = QPixmap(recto_path)
@@ -516,7 +507,7 @@ class ClientsPage(QWidget):
                         recto_pixmap = recto_pixmap.scaled(220, 160, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
                         recto_image = QLabel()
                         recto_image.setPixmap(recto_pixmap)
-                        recto_image.setAlignment(Qt.AlignCenter)
+                        recto_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
                         recto_layout.addWidget(recto_image)
                     else:
                         no_img = QLabel("Image non disponible")
@@ -535,7 +526,7 @@ class ClientsPage(QWidget):
                     """)
                     verso_layout = QVBoxLayout(verso_frame)
                     verso_layout.setSpacing(8)
-                    verso_layout.setAlignment(Qt.AlignCenter)
+                    verso_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
                     
                     verso_label = QLabel("Verso")
                     verso_label.setStyleSheet(f"""
@@ -543,7 +534,7 @@ class ClientsPage(QWidget):
                         color: {self.COLORS['text_secondary']};
                         font-size: 12px;
                     """)
-                    verso_label.setAlignment(Qt.AlignCenter)
+                    verso_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
                     verso_layout.addWidget(verso_label)
                     
                     verso_pixmap = QPixmap(verso_path)
@@ -551,7 +542,7 @@ class ClientsPage(QWidget):
                         verso_pixmap = verso_pixmap.scaled(220, 160, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
                         verso_image = QLabel()
                         verso_image.setPixmap(verso_pixmap)
-                        verso_image.setAlignment(Qt.AlignCenter)
+                        verso_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
                         verso_layout.addWidget(verso_image)
                     else:
                         no_img = QLabel("Image non disponible")
@@ -568,7 +559,7 @@ class ClientsPage(QWidget):
                     font-size: 14px;
                     padding: 20px;
                 """)
-                no_photo.setAlignment(Qt.AlignCenter)
+                no_photo.setAlignment(Qt.AlignmentFlag.AlignCenter)
                 photos_layout.addWidget(no_photo)
             
             scroll_layout.addWidget(photos_frame)
@@ -648,8 +639,9 @@ class ClientsPage(QWidget):
             return
         
         if self.client_form:
-            if self.client_form_container.layout():
-                self.client_form_container.layout().removeWidget(self.client_form)
+            form_layout = self.client_form_container.layout()
+            if form_layout is not None:
+                form_layout.removeWidget(self.client_form)
             self.client_form.deleteLater()
             self.client_form = None
         
@@ -657,8 +649,9 @@ class ClientsPage(QWidget):
         self.client_form.back_to_list.connect(self.hide_client_form)
         self.client_form.client_saved.connect(self.on_client_saved)
         
-        if self.client_form_container.layout():
-            self.client_form_container.layout().addWidget(self.client_form)
+        form_layout = self.client_form_container.layout()
+        if form_layout is not None:
+            form_layout.addWidget(self.client_form)
         
         self.client_form_container.show()
         assert self.client_stack is not None
@@ -669,8 +662,9 @@ class ClientsPage(QWidget):
             return
         
         if self.client_form:
-            if self.client_form_container.layout():
-                self.client_form_container.layout().removeWidget(self.client_form)
+            form_layout = self.client_form_container.layout()
+            if form_layout is not None:
+                form_layout.removeWidget(self.client_form)
             self.client_form.deleteLater()
             self.client_form = None
         
@@ -678,8 +672,9 @@ class ClientsPage(QWidget):
         self.client_form.back_to_list.connect(self.hide_client_form)
         self.client_form.client_saved.connect(self.on_client_saved)
         
-        if self.client_form_container.layout():
-            self.client_form_container.layout().addWidget(self.client_form)
+        form_layout = self.client_form_container.layout()
+        if form_layout is not None:
+            form_layout.addWidget(self.client_form)
         
         self.client_form_container.show()
         assert self.client_stack is not None

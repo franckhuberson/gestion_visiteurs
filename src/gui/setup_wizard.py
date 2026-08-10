@@ -20,6 +20,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
 from src.database.connexion import db
 from src.security.hashing import hash_password
 from src.utils.first_run import first_run
+from src.gui.style import get_app_theme
+
+
+THEME = get_app_theme()
 
 
 class AnimatedButton(QPushButton):
@@ -87,8 +91,8 @@ class PasswordLineEdit(QLineEdit):
             }
             QPushButton:hover {
                 background: #F1F5F9;
-                border-color: #4F46E5;
-                color: #4F46E5;
+                border-color: #2563EB;
+                color: #2563EB;
             }
             QPushButton:pressed {
                 background: #E2E8F0;
@@ -114,9 +118,9 @@ class PasswordLineEdit(QLineEdit):
             self.toggle_button.setStyleSheet("""
                 QPushButton {
                     background: #EEF2FF;
-                    border: 2px solid #4F46E5;
+                    border: 2px solid #2563EB;
                     border-radius: 16px;
-                    color: #4F46E5;
+                    color: #2563EB;
                     font-size: 14px;
                 }
                 QPushButton:hover {
@@ -136,8 +140,8 @@ class PasswordLineEdit(QLineEdit):
                 }
                 QPushButton:hover {
                     background: #F1F5F9;
-                    border-color: #4F46E5;
-                    color: #4F46E5;
+                    border-color: #2563EB;
+                    color: #2563EB;
                 }
             """)
     
@@ -147,9 +151,9 @@ class PasswordLineEdit(QLineEdit):
             self.toggle_button.setStyleSheet("""
                 QPushButton {
                     background: transparent;
-                    border: 2px solid #4F46E5;
+                    border: 2px solid #2563EB;
                     border-radius: 16px;
-                    color: #4F46E5;
+                    color: #2563EB;
                     font-size: 14px;
                 }
                 QPushButton:hover {
@@ -171,8 +175,8 @@ class PasswordLineEdit(QLineEdit):
                 }
                 QPushButton:hover {
                     background: #F1F5F9;
-                    border-color: #4F46E5;
-                    color: #4F46E5;
+                    border-color: #2563EB;
+                    color: #2563EB;
                 }
             """)
         super().focusOutEvent(event)
@@ -258,7 +262,7 @@ class AdminConfigPage(QWizardPage):
                 color: #0F172A;
             }
             QLineEdit:focus {
-                border-color: #4F46E5;
+                border-color: #2563EB;
             }
             QLineEdit[error="true"] {
                 border-color: #EF4444;
@@ -289,7 +293,7 @@ class AdminConfigPage(QWizardPage):
                 color: #0F172A;
             }
             QLineEdit:focus {
-                border-color: #4F46E5;
+                border-color: #2563EB;
             }
             QLineEdit[error="true"] {
                 border-color: #EF4444;
@@ -318,7 +322,7 @@ class AdminConfigPage(QWizardPage):
                 color: #0F172A;
             }
             QLineEdit:focus {
-                border-color: #4F46E5;
+                border-color: #2563EB;
             }
             QLineEdit[error="true"] {
                 border-color: #EF4444;
@@ -484,7 +488,7 @@ class ProgressPage(QWizardPage):
                 text-align: center;
             }
             QProgressBar::chunk {
-                background: #4F46E5;
+                background: #2563EB;
                 border-radius: 6px;
             }
         """)
@@ -635,7 +639,7 @@ class UninstallConfirmationDialog(QDialog):
                 letter-spacing: 6px;
             }
             QLineEdit:focus {
-                border-color: #4F46E5;
+                border-color: #2563EB;
             }
             QLineEdit[error="true"] {
                 border-color: #EF4444;
@@ -667,14 +671,14 @@ class UninstallConfirmationDialog(QDialog):
             }
             QPushButton#resendBtn {
                 background: transparent;
-                color: #4F46E5;
+                color: #2563EB;
                 border: none;
                 font-size: 12px;
                 font-weight: 600;
                 padding: 6px 12px;
             }
             QPushButton#resendBtn:hover {
-                color: #4338CA;
+                color: #1D4ED8;
                 text-decoration: underline;
             }
             QLabel#error {
@@ -699,7 +703,7 @@ class UninstallConfirmationDialog(QDialog):
         
         if self.email:
             info2 = QLabel(f"📧 {self.email}")
-            info2.setStyleSheet("color: #4F46E5; font-weight: 600; font-size: 14px;")
+            info2.setStyleSheet("color: #2563EB; font-weight: 600; font-size: 14px;")
             info2.setAlignment(Qt.AlignmentFlag.AlignCenter)
             layout.addWidget(info2)
         
@@ -848,12 +852,30 @@ class SetupWizard(QWizard):
                 background: #E2E8F0;
             }
             QPushButton[class="QPushButton"] {
-                background: #4F46E5;
+                background: #2563EB;
                 color: white;
             }
             QPushButton[class="QPushButton"]:hover {
-                background: #4338CA;
+                background: #3B82F6;
             }
+        """)
+
+        # Reference palette and controls from DemandesPage.
+        self.setStyleSheet("""
+            QWizard { background: #F5F7FA; }
+            QWizardPage { background: #FFFFFF; border-radius: 12px; padding: 24px; }
+            QWizardTitle { font-size: 24px; font-weight: 700; color: #111827; }
+            QWizardSubTitle { font-size: 14px; color: #6B7280; }
+            QLabel { color: #111827; }
+            QLineEdit { border: 2px solid #E5E7EB; border-radius: 12px; padding: 8px 14px; min-height: 40px; background: #FFFFFF; color: #111827; }
+            QLineEdit:focus { border-color: #2563EB; }
+            QProgressBar { border: none; border-radius: 6px; background: #F1F5F9; height: 8px; text-align: center; }
+            QProgressBar::chunk { background: #2563EB; border-radius: 6px; }
+            QPushButton { background: #2563EB; color: #FFFFFF; border: none; border-radius: 12px; padding: 10px 22px; font-weight: 600; font-size: 13px; min-height: 40px; }
+            QPushButton:hover { background: #3B82F6; }
+            QPushButton:pressed { background: #1D4ED8; }
+            QPushButton[text="Retour"], QPushButton[text="Annuler"] { background: #F1F5F9; color: #6B7280; border: 1px solid #E5E7EB; }
+            QPushButton[text="Retour"]:hover, QPushButton[text="Annuler"]:hover { background: #E2E8F0; color: #111827; }
         """)
     
     def reject(self):

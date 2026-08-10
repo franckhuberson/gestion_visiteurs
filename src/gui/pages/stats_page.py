@@ -18,6 +18,7 @@ from PySide6.QtGui import QColor
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
 
 from src.database.connexion import db
+from src.gui.style import get_app_theme
 
 # Import matplotlib pour les graphiques
 try:
@@ -34,33 +35,19 @@ except ImportError:
 class StatsPage(QWidget):
     """Page des statistiques avec graphiques"""
     
-    # Couleurs harmonisées avec le design SIGB-CI
-    COLORS = {
-        'primary': '#2563EB',
-        'primary_light': '#3B82F6',
-        'primary_dark': '#1D4ED8',
-        'success': '#22C55E',
-        'warning': '#F59E0B',
-        'danger': '#EF4444',
-        'info': '#3B82F6',
-        'text': '#111827',
-        'text_secondary': '#6B7280',
-        'text_light': '#9CA3AF',
-        'border': '#E5E7EB',
-        'bg': '#F5F7FA',
-        'white': '#FFFFFF',
+    # Couleurs harmonisées avec le thème global SIGB-CI
+    COLORS = get_app_theme()
+    COLORS.update({
         'card_bg': '#FFFFFF',
         'shadow': 'rgba(15, 23, 42, 0.08)',
         'shadow_hover': 'rgba(15, 23, 42, 0.15)',
-    }
+    })
     
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._data_loaded = False
         self.setup_ui()
         self.apply_styles()
-        
-        # Charger les données après un court délai
-        QTimer.singleShot(100, self.load_stats)
     
     def apply_styles(self):
         """Applique les styles CSS - Style SIGB-CI"""
@@ -100,7 +87,6 @@ class StatsPage(QWidget):
             }}
             QFrame#kpiCard:hover {{
                 border-color: {self.COLORS['primary']};
-                box-shadow: 0 4px 20px {self.COLORS['shadow']};
             }}
             
             QLabel#kpiValue {{
@@ -198,7 +184,6 @@ class StatsPage(QWidget):
             }}
             QPushButton#refreshBtn:hover {{
                 background: {self.COLORS['primary_light']};
-                box-shadow: 0 2px 10px rgba(37, 99, 235, 0.3);
             }}
             
             /* Scroll Area */
@@ -231,42 +216,49 @@ class StatsPage(QWidget):
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
         
-        # === EN-TÊTE ===
         header = QFrame()
         header.setObjectName("header")
         header_layout = QHBoxLayout(header)
-        header_layout.setContentsMargins(32, 16, 32, 16)
-        
+        header_layout.setContentsMargins(24, 16, 24, 16)
+        header_layout.setSpacing(12)
+
         header_left = QVBoxLayout()
         header_left.setSpacing(2)
-        
-        title = QLabel("📊 Statistiques")
+
+        title = QLabel("")
         title.setObjectName("sectionTitle")
         header_left.addWidget(title)
-        
-        subtitle = QLabel("Analyse des données")
-        subtitle.setObjectName("sectionSubtitle")
-        header_left.addWidget(subtitle)
-        
+
         header_layout.addLayout(header_left)
         header_layout.addStretch()
-        
-        # Période
+
         period_layout = QHBoxLayout()
         period_layout.setSpacing(8)
-        
-        lbl_period = QLabel("Période:")
+
+        lbl_period = QLabel("Période")
         lbl_period.setStyleSheet(f"font-weight: 600; color: {self.COLORS['text']}; background: transparent;")
         period_layout.addWidget(lbl_period)
-        
+
         self.combo_period = QComboBox()
+        self.combo_period.setStyleSheet("""
+            QComboBox {
+                border: none;
+                background: transparent;
+                padding: 0;
+                color: #111827;
+            }
+            QComboBox::drop-down {
+                border: none;
+                width: 0px;
+                background: transparent;
+            }
+        """)
         self.combo_period.addItems(["7 jours", "30 jours", "90 jours", "6 mois", "1 an"])
         self.combo_period.setCurrentIndex(1)
         self.combo_period.currentTextChanged.connect(self.load_stats)
         period_layout.addWidget(self.combo_period)
-        
+
         header_layout.addLayout(period_layout)
-        
         main_layout.addWidget(header)
         
         # === ZONE SCROLLABLE ===
@@ -373,7 +365,7 @@ class StatsPage(QWidget):
         layout.addStretch()
         
         # Stocker les références pour mise à jour
-        card.value_label = value_label
+        card.value_label = value_label # pyright: ignore[reportAttributeAccessIssue]
         
         return card
     
@@ -390,17 +382,17 @@ class StatsPage(QWidget):
         
         # Créer la figure matplotlib
         if HAS_MATPLOTLIB:
-            fig = Figure(figsize=(8, 4), dpi=100, facecolor='white')
+            fig = Figure(figsize=(8, 4), dpi=100, facecolor='white') # pyright: ignore[reportPossiblyUnboundVariable]
             fig.subplots_adjust(left=0.08, right=0.95, top=0.92, bottom=0.15)
             
-            canvas = FigureCanvas(fig)
+            canvas = FigureCanvas(fig) # pyright: ignore[reportPossiblyUnboundVariable]
             canvas.setMinimumHeight(300)
             canvas.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
             layout.addWidget(canvas)
             
-            card.figure = fig
-            card.canvas = canvas
-            card.ax = fig.add_subplot(111)
+            card.figure = fig # pyright: ignore[reportAttributeAccessIssue]
+            card.canvas = canvas # pyright: ignore[reportAttributeAccessIssue]
+            card.ax = fig.add_subplot(111) # pyright: ignore[reportAttributeAccessIssue]
         
         return card
     
@@ -474,21 +466,21 @@ class StatsPage(QWidget):
             """, (days,))
             
             if not data:
-                fig = self.chart1_figure.figure
-                ax = self.chart1_figure.ax
+                fig = self.chart1_figure.figure # pyright: ignore[reportAttributeAccessIssue]
+                ax = self.chart1_figure.ax # pyright: ignore[reportAttributeAccessIssue]
                 ax.clear()
                 ax.text(0.5, 0.5, 'Aucune donnée disponible', 
                        ha='center', va='center', fontsize=14, color='#94A3B8')
                 ax.set_title('Évolution des demandes', fontsize=12, fontweight='bold')
-                self.chart1_figure.canvas.draw()
+                self.chart1_figure.canvas.draw() # pyright: ignore[reportAttributeAccessIssue]
                 return
             
             dates = [d['date'].strftime('%d/%m') for d in data]
             total = [d['total'] for d in data]
             traites = [d['traites'] for d in data]
             
-            fig = self.chart1_figure.figure
-            ax = self.chart1_figure.ax
+            fig = self.chart1_figure.figure # pyright: ignore[reportAttributeAccessIssue]
+            ax = self.chart1_figure.ax # pyright: ignore[reportAttributeAccessIssue]
             ax.clear()
             
             x = range(len(dates))
@@ -505,18 +497,18 @@ class StatsPage(QWidget):
             ax.legend(loc='upper left', fontsize=9)
             ax.grid(True, alpha=0.2, axis='y')
             
-            self.chart1_figure.canvas.draw()
+            self.chart1_figure.canvas.draw() # pyright: ignore[reportAttributeAccessIssue]
             
         except Exception as e:
             print(f"Erreur graphique évolution: {e}")
             try:
-                fig = self.chart1_figure.figure
-                ax = self.chart1_figure.ax
+                fig = self.chart1_figure.figure # pyright: ignore[reportAttributeAccessIssue]
+                ax = self.chart1_figure.ax # pyright: ignore[reportAttributeAccessIssue]
                 ax.clear()
                 ax.text(0.5, 0.5, f'Erreur: {str(e)}', 
                        ha='center', va='center', fontsize=12, color='#EF4444')
                 ax.set_title('Évolution des demandes', fontsize=12, fontweight='bold')
-                self.chart1_figure.canvas.draw()
+                self.chart1_figure.canvas.draw() # pyright: ignore[reportAttributeAccessIssue]
             except:
                 pass
     
@@ -534,13 +526,13 @@ class StatsPage(QWidget):
             """)
             
             if not data:
-                fig = self.chart2_figure.figure
-                ax = self.chart2_figure.ax
+                fig = self.chart2_figure.figure # pyright: ignore[reportAttributeAccessIssue]
+                ax = self.chart2_figure.ax # pyright: ignore[reportAttributeAccessIssue]
                 ax.clear()
                 ax.text(0.5, 0.5, 'Aucune donnée disponible', 
                        ha='center', va='center', fontsize=14, color='#94A3B8')
                 ax.set_title('Répartition par type de demande', fontsize=12, fontweight='bold')
-                self.chart2_figure.canvas.draw()
+                self.chart2_figure.canvas.draw() # pyright: ignore[reportAttributeAccessIssue]
                 return
             
             labels = [d['type_demande'] for d in data]
@@ -549,8 +541,8 @@ class StatsPage(QWidget):
             colors = ['#2563EB', '#3B82F6', '#F59E0B', '#22C55E', '#EF4444', 
                       '#06B6D4', '#8B5CF6', '#EC4899', '#14B8A6']
             
-            fig = self.chart2_figure.figure
-            ax = self.chart2_figure.ax
+            fig = self.chart2_figure.figure # pyright: ignore[reportAttributeAccessIssue]
+            ax = self.chart2_figure.ax # pyright: ignore[reportAttributeAccessIssue]
             ax.clear()
             
             wedges, texts, autotexts = ax.pie(
@@ -568,17 +560,17 @@ class StatsPage(QWidget):
             
             ax.set_title('Répartition par type de demande', fontsize=12, fontweight='bold')
             
-            self.chart2_figure.canvas.draw()
+            self.chart2_figure.canvas.draw() # pyright: ignore[reportAttributeAccessIssue]
             
         except Exception as e:
             print(f"Erreur graphique camembert: {e}")
             try:
-                fig = self.chart2_figure.figure
-                ax = self.chart2_figure.ax
+                fig = self.chart2_figure.figure # pyright: ignore[reportAttributeAccessIssue]
+                ax = self.chart2_figure.ax # pyright: ignore[reportAttributeAccessIssue]
                 ax.clear()
                 ax.text(0.5, 0.5, f'Erreur: {str(e)}', 
                        ha='center', va='center', fontsize=12, color='#EF4444')
                 ax.set_title('Répartition par type de demande', fontsize=12, fontweight='bold')
-                self.chart2_figure.canvas.draw()
+                self.chart2_figure.canvas.draw() # pyright: ignore[reportAttributeAccessIssue]
             except:
                 pass

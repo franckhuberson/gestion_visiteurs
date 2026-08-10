@@ -24,6 +24,7 @@ from src.security.auth import auth
 from src.security.encryption import encrypt_image
 from src.utils.notifications import send_client_welcome
 from src.utils.message_box import MessageBox  # ✅ Import de MessageBox
+from src.gui.style import get_app_theme
 
 
 class ClientForm(QWidget):
@@ -33,23 +34,11 @@ class ClientForm(QWidget):
     client_saved = Signal()
 
     # Couleurs harmonisées avec le design SIGB-CI
-    COLORS = {
-        'primary': '#2563EB',
-        'primary_light': '#3B82F6',
-        'primary_dark': '#1D4ED8',
-        'success': '#22C55E',
-        'warning': '#F59E0B',
-        'danger': '#EF4444',
-        'text': '#111827',
-        'text_secondary': '#6B7280',
-        'text_light': '#9CA3AF',
-        'border': '#E5E7EB',
-        'bg': '#F5F7FA',
-        'white': '#FFFFFF',
+    COLORS = get_app_theme()
+    COLORS.update({
         'card_bg': '#FFFFFF',
         'input_bg': '#FFFFFF',
-        'shadow': 'rgba(15, 23, 42, 0.08)',
-    }
+    })
 
     def __init__(self, parent=None, client_data=None):
         super().__init__(parent)
@@ -121,7 +110,7 @@ class ClientForm(QWidget):
             }}
             QLineEdit[error="true"], QTextEdit[error="true"] {{
                 border-color: {self.COLORS['danger']};
-                background: #FEF2F2;
+                background: {self.COLORS['danger_soft']};
             }}
 
             QComboBox:hover {{
@@ -151,7 +140,7 @@ class ClientForm(QWidget):
                 color: {self.COLORS['text']};
             }}
             QComboBox QAbstractItemView::item:hover {{
-                background: #F1F5F9;
+                background: {self.COLORS['surface_muted']};
             }}
             QComboBox QAbstractItemView::item:selected {{
                 background: #EEF2FF;
@@ -180,7 +169,7 @@ class ClientForm(QWidget):
                 background: transparent;
             }}
             QListWidget::item:hover {{
-                background: #F1F5F9;
+                background: {self.COLORS['surface_muted']};
             }}
             QListWidget::item:selected {{
                 background: #EEF2FF;
@@ -198,7 +187,7 @@ class ClientForm(QWidget):
                 padding: 8px;
             }}
             QTabBar::tab {{
-                background: #F1F5F9;
+                background: {self.COLORS['surface_muted']};
                 color: {self.COLORS['text_secondary']};
                 padding: 8px 18px;
                 border: 1px solid {self.COLORS['border']};
@@ -222,7 +211,7 @@ class ClientForm(QWidget):
             
             /* Bouton Enregistrer - Vert */
             QPushButton#saveBtn {{
-                background-color: #22C55E;
+                background-color: {self.COLORS['success']};
                 color: #FFFFFF;
                 border: none;
                 border-radius: 12px;
@@ -233,11 +222,11 @@ class ClientForm(QWidget):
                 font-family: 'Segoe UI', Inter, sans-serif;
             }}
             QPushButton#saveBtn:hover {{
-                background-color: #16A34A;
+                background-color: {self.COLORS['success_hover']};
                 color: #FFFFFF;
             }}
             QPushButton#saveBtn:pressed {{
-                background-color: #15803D;
+                background-color: {self.COLORS['success_dark']};
                 color: #FFFFFF;
             }}
             QPushButton#saveBtn:disabled {{
@@ -247,7 +236,7 @@ class ClientForm(QWidget):
 
             /* Bouton Annuler - Gris */
             QPushButton#cancelBtn {{
-                background: #F1F5F9;
+                background: {self.COLORS['surface_muted']};
                 color: {self.COLORS['text_secondary']};
                 border: 1px solid {self.COLORS['border']};
                 border-radius: 12px;
@@ -258,7 +247,7 @@ class ClientForm(QWidget):
                 font-family: 'Segoe UI', Inter, sans-serif;
             }}
             QPushButton#cancelBtn:hover {{
-                background: #E5E7EB;
+                background: {self.COLORS['surface_hover']};
                 color: {self.COLORS['text']};
             }}
 
@@ -291,7 +280,7 @@ class ClientForm(QWidget):
             }}
             QPushButton#backBtn:hover {{
                 color: {self.COLORS['primary']};
-                background: #F1F5F9;
+                background: {self.COLORS['surface_muted']};
                 border-radius: 8px;
             }}
 

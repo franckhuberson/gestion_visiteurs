@@ -36,10 +36,13 @@ from src.security.hashing import hash_password, verify_password
 from src.security.auth import auth  # Importer auth
 
 from src.utils.app_container import ApplicationContainer
+from src.gui.style import get_app_theme
 
 
 class PasswordLineEdit(QWidget):
     """Champ de mot de passe avec bouton pour afficher/masquer"""
+
+    COLORS = get_app_theme()
     
     def __init__(self, placeholder="", parent=None):
         super().__init__(parent)
@@ -54,46 +57,46 @@ class PasswordLineEdit(QWidget):
         self.line_edit.setPlaceholderText(placeholder)
         self.line_edit.setMinimumHeight(48)
         self.line_edit.setObjectName("inputField")
-        self.line_edit.setStyleSheet("""
-            QLineEdit#inputField {
-                border: 2px solid #E5E7EB;
+        self.line_edit.setStyleSheet(f"""
+            QLineEdit#inputField {{
+                border: 2px solid {self.COLORS['border']};
                 border-radius: 12px;
                 padding: 12px 16px;
                 font-size: 14px;
                 min-height: 48px;
-                background: white;
-                color: #111827;
+                background: {self.COLORS['white']};
+                color: {self.COLORS['text']};
                 font-family: 'Segoe UI', Inter, sans-serif;
-            }
-            QLineEdit#inputField:focus {
-                border-color: #3B82F6;
-                background: white;
-            }
-            QLineEdit#inputField[error="true"] {
-                border-color: #F59E0B;
-                background: #FFF7ED;
-            }
+            }}
+            QLineEdit#inputField:focus {{
+                border-color: {self.COLORS['primary']};
+                background: {self.COLORS['white']};
+            }}
+            QLineEdit#inputField[error="true"] {{
+                border-color: {self.COLORS['warning']};
+                background: {self.COLORS['warning_soft']};
+            }}
         """)
         layout.addWidget(self.line_edit)
         
         self.toggle_button = QPushButton("👁")
         self.toggle_button.setFixedSize(32, 32)
-        self.toggle_button.setStyleSheet("""
-            QPushButton {
+        self.toggle_button.setStyleSheet(f"""
+            QPushButton {{
                 background: transparent;
                 border: none;
-                color: #6B7280;
+                color: {self.COLORS['text_secondary']};
                 font-size: 20px;
                 padding: 0px;
-            }
-            QPushButton:hover {
-                color: #3B82F6;
+            }}
+            QPushButton:hover {{
+                color: {self.COLORS['primary_light']};
                 background: transparent;
-            }
-            QPushButton:pressed {
-                color: #2563EB;
+            }}
+            QPushButton:pressed {{
+                color: {self.COLORS['primary']};
                 background: transparent;
-            }
+            }}
         """)
         self.toggle_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.toggle_button.clicked.connect(self.toggle_password_visibility)
@@ -104,38 +107,38 @@ class PasswordLineEdit(QWidget):
         if self.password_visible:
             self.line_edit.setEchoMode(QLineEdit.EchoMode.Normal)
             self.toggle_button.setText("🙈")
-            self.toggle_button.setStyleSheet("""
-                QPushButton {
+            self.toggle_button.setStyleSheet(f"""
+                QPushButton {{
                     background: transparent;
                     border: none;
-                    color: #3B82F6;
+                    color: {self.COLORS['primary_light']};
                     font-size: 20px;
                     padding: 0px;
-                }
-                QPushButton:hover {
-                    color: #2563EB;
+                }}
+                QPushButton:hover {{
+                    color: {self.COLORS['primary']};
                     background: transparent;
-                }
+                }}
             """)
         else:
             self.line_edit.setEchoMode(QLineEdit.EchoMode.Password)
             self.toggle_button.setText("👁")
-            self.toggle_button.setStyleSheet("""
-                QPushButton {
+            self.toggle_button.setStyleSheet(f"""
+                QPushButton {{
                     background: transparent;
                     border: none;
-                    color: #6B7280;
+                    color: {self.COLORS['text_secondary']};
                     font-size: 20px;
                     padding: 0px;
-                }
-                QPushButton:hover {
-                    color: #3B82F6;
+                }}
+                QPushButton:hover {{
+                    color: {self.COLORS['primary_light']};
                     background: transparent;
-                }
-                QPushButton:pressed {
-                    color: #2563EB;
+                }}
+                QPushButton:pressed {{
+                    color: {self.COLORS['primary']};
                     background: transparent;
-                }
+                }}
             """)
     
     def text(self):
@@ -162,9 +165,11 @@ class PasswordLineEdit(QWidget):
 
 class LoginWindow(QMainWindow):
     """Fenêtre de connexion - Style SIGB-CI"""
+
+    COLORS = get_app_theme()
     
-    def __init__(self):
-        super().__init__()
+    def __init__(self, parent=None):
+        super().__init__(parent)
         self.setWindowTitle("SIGB-CI - Gestion des Clients")
         self.setMinimumSize(1100, 700)
         self.resize(1100, 700)
@@ -209,149 +214,149 @@ class LoginWindow(QMainWindow):
         self.move(x, y)
     
     def apply_styles(self):
-        self.setStyleSheet("""
-            QMainWindow {
-                background: #F5F7FA;
+        self.setStyleSheet(f"""
+            QMainWindow {{
+                background: {self.COLORS['bg']};
                 font-family: 'Segoe UI', Inter, sans-serif;
-            }
+            }}
             
-            QFrame#leftPanel {
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                    stop:0 #2563EB, stop:1 #3B82F6);
+            QFrame#leftPanel {{
+                background: {self.COLORS['white']};
+                border-right: 1px solid {self.COLORS['border']};
                 border-top-left-radius: 24px;
                 border-bottom-left-radius: 24px;
-            }
+            }}
             
-            QFrame#rightPanel {
-                background: white;
+            QFrame#rightPanel {{
+                background: {self.COLORS['white']};
                 border-top-right-radius: 24px;
                 border-bottom-right-radius: 24px;
-            }
+            }}
             
-            QLabel#welcomeTitle {
+            QLabel#welcomeTitle {{
                 font-size: 28px;
                 font-weight: 700;
-                color: #FFFFFF;
+                color: {self.COLORS['text']};
                 background: transparent;
                 letter-spacing: 0.5px;
-            }
-            QLabel#welcomeSubtitle {
+            }}
+            QLabel#welcomeSubtitle {{
                 font-size: 14px;
                 font-weight: 400;
-                color: rgba(255,255,255,0.8);
+                color: {self.COLORS['text_secondary']};
                 background: transparent;
-            }
+            }}
             
-            QLabel#securityTitle {
+            QLabel#securityTitle {{
                 font-size: 14px;
                 font-weight: 600;
-                color: #FFFFFF;
+                color: {self.COLORS['text']};
                 background: transparent;
                 letter-spacing: 0.5px;
-            }
-            QLabel#securityItem {
-                color: rgba(255,255,255,0.7);
+            }}
+            QLabel#securityItem {{
+                color: {self.COLORS['text_secondary']};
                 font-size: 13px;
                 padding: 6px 0;
                 background: transparent;
-            }
+            }}
             
-            QLabel#formTitle {
+            QLabel#formTitle {{
                 font-size: 28px;
                 font-weight: 700;
-                color: #111827;
+                color: {self.COLORS['text']};
                 background: transparent;
-            }
-            QLabel#formSubtitle {
+            }}
+            QLabel#formSubtitle {{
                 font-size: 14px;
                 font-weight: 400;
-                color: #6B7280;
+                color: {self.COLORS['text_secondary']};
                 background: transparent;
-            }
+            }}
             
-            QLabel#fieldLabel {
+            QLabel#fieldLabel {{
                 font-weight: 600;
                 color: #374151;
                 font-size: 14px;
                 background: transparent;
                 padding-top: 8px;
-            }
+            }}
             
-            QLineEdit#inputField {
-                border: 2px solid #E5E7EB;
+            QLineEdit#inputField {{
+                border: 2px solid {self.COLORS['border']};
                 border-radius: 12px;
                 padding: 12px 16px;
                 font-size: 14px;
                 min-height: 48px;
-                background: white;
-                color: #111827;
+                background: {self.COLORS['white']};
+                color: {self.COLORS['text']};
                 font-family: 'Segoe UI', Inter, sans-serif;
-            }
-            QLineEdit#inputField:focus {
-                border-color: #3B82F6;
-                background: white;
-            }
-            QLineEdit#inputField[error="true"] {
-                border-color: #F59E0B;
-                background: #FFF7ED;
-            }
+            }}
+            QLineEdit#inputField:focus {{
+                border-color: {self.COLORS['primary']};
+                background: {self.COLORS['white']};
+            }}
+            QLineEdit#inputField[error="true"] {{
+                border-color: {self.COLORS['warning']};
+                background: {self.COLORS['warning_soft']};
+            }}
             
-            QPushButton#loginBtn {
-                background: #2563EB;
+            QPushButton#loginBtn {{
+                background: {self.COLORS['primary']};
                 color: white;
                 border: none;
                 border-radius: 12px;
-                padding: 16px;
-                font-size: 15px;
+                padding: 10px 14px;
+                font-size: 14px;
                 font-weight: 600;
-                min-height: 52px;
+                min-height: 44px;
                 font-family: 'Segoe UI', Inter, sans-serif;
-            }
-            QPushButton#loginBtn:hover {
-                background: #3B82F6;
-            }
-            QPushButton#loginBtn:pressed {
-                background: #1D4ED8;
-            }
+            }}
+            QPushButton#loginBtn:hover {{
+                background: {self.COLORS['primary_light']};
+            }}
+            QPushButton#loginBtn:pressed {{
+                background: {self.COLORS['primary_dark']};
+            }}
             
-            QPushButton#linkBtn {
+            QPushButton#linkBtn {{
                 background: transparent;
-                color: #6B7280;
+                color: {self.COLORS['text_secondary']};
                 border: none;
                 font-size: 14px;
                 font-weight: 500;
                 padding: 8px;
                 font-family: 'Segoe UI', Inter, sans-serif;
-            }
-            QPushButton#linkBtn:hover {
-                color: #2563EB;
-            }
+            }}
+            QPushButton#linkBtn:hover {{
+                color: {self.COLORS['primary']};
+            }}
             
-            QCheckBox {
+            QCheckBox {{
                 color: #374151;
                 font-size: 14px;
                 font-family: 'Segoe UI', Inter, sans-serif;
-            }
-            QCheckBox::indicator {
+            }}
+            QCheckBox::indicator {{
                 width: 20px;
                 height: 20px;
                 border-radius: 4px;
-                border: 2px solid #6B7280;
-                background: white;
-            }
-            QCheckBox::indicator:checked {
-                background: #2563EB;
-                border-color: #2563EB;
-            }
+                border: 2px solid {self.COLORS['text_secondary']};
+                background: {self.COLORS['white']};
+            }}
+            QCheckBox::indicator:checked {{
+                background: {self.COLORS['primary']};
+                border-color: {self.COLORS['primary']};
+            }}
             
-            QLabel#errorLabel {
-                color: #F59E0B;
+            QLabel#errorLabel {{
+                color: {self.COLORS['warning']};
                 font-size: 14px;
-                background: #FFF7ED;
+                background: {self.COLORS['warning_soft']};
                 padding: 8px 12px;
                 border-radius: 8px;
-                border: 1px solid #F59E0B;
-            }
+                border: 1px solid {self.COLORS['warning']};
+            }}
         """)
     
     def setup_ui(self):
@@ -388,7 +393,7 @@ class LoginWindow(QMainWindow):
         
         sep = QFrame()
         sep.setFixedHeight(1)
-        sep.setStyleSheet("background: rgba(255,255,255,0.2); border: none;")
+        sep.setStyleSheet("background: #E5E7EB; border: none;")
         left_layout.addWidget(sep)
         left_layout.addSpacing(10)
         
@@ -412,14 +417,14 @@ class LoginWindow(QMainWindow):
         
         quote = QLabel('"Votre confiance, notre priorite"')
         quote.setStyleSheet("""
-            color: rgba(255,255,255,0.9);
+            color: #111827;
             font-size: 16px;
             font-weight: 500;
             font-style: italic;
             background: transparent;
             padding: 16px 0;
-            border-top: 1px solid rgba(255,255,255,0.15);
-            border-bottom: 1px solid rgba(255,255,255,0.15);
+            border-top: 1px solid #E5E7EB;
+            border-bottom: 1px solid #E5E7EB;
         """)
         quote.setAlignment(Qt.AlignmentFlag.AlignCenter)
         left_layout.addWidget(quote)
@@ -428,7 +433,7 @@ class LoginWindow(QMainWindow):
         
         version = QLabel("Version 1.0.0")
         version.setStyleSheet("""
-            color: rgba(255,255,255,0.4);
+            color: #9CA3AF;
             font-size: 12px;
             background: transparent;
         """)
@@ -478,32 +483,6 @@ class LoginWindow(QMainWindow):
         
         options_layout = QHBoxLayout()
         options_layout.setSpacing(0)
-        
-        self.checkbox_remember = QCheckBox("Se souvenir de moi")
-        self.checkbox_remember.setStyleSheet("""
-            QCheckBox {
-                color: #374151;
-                font-size: 14px;
-                font-family: 'Segoe UI', Inter, sans-serif;
-                spacing: 8px;
-            }
-            QCheckBox::indicator {
-                width: 20px;
-                height: 20px;
-                border-radius: 4px;
-                border: 2px solid #6B7280;
-                background: white;
-            }
-            QCheckBox::indicator:checked {
-                background: #2563EB;
-                border-color: #2563EB;
-            }
-            QCheckBox::indicator:hover {
-                border-color: #3B82F6;
-            }
-        """)
-        options_layout.addWidget(self.checkbox_remember)
-        
         options_layout.addStretch()
         
         self.btn_forgot = QPushButton("Mot de passe oublie ?")
@@ -517,6 +496,7 @@ class LoginWindow(QMainWindow):
         
         self.btn_login = QPushButton("Se connecter")
         self.btn_login.setObjectName("loginBtn")
+        self.btn_login.setFixedSize(180, 44)
         self.btn_login.clicked.connect(self.handle_login)
         right_layout.addWidget(self.btn_login)
         
@@ -565,11 +545,7 @@ class LoginWindow(QMainWindow):
             print(f"Connexion reussie pour {email}")
             print(f"[INFO] Utilisateur connecté: {auth.current_user.email if auth.current_user else 'Inconnu'}")
             
-            # === CORRECTION DÉFINITIVE : Fermer la connexion et demander au conteneur d'ouvrir MainWindow ===
-            self.close()  # On peut fermer proprement la fenêtre de connexion
-            self.deleteLater()  # La supprime de la mémoire
-            
-            # Appeler la méthode du conteneur parent pour ouvrir MainWindow
+            # Ouvrir la fenêtre principale avant de fermer la fenêtre de login
             parent_window = self.parent()
             if parent_window and isinstance(parent_window, ApplicationContainer):
                 parent_window.show_main_window()
@@ -579,8 +555,13 @@ class LoginWindow(QMainWindow):
                     from src.gui.main_window import MainWindow
                     main_window = MainWindow()
                     main_window.show()
+                    main_window.raise_()
+                    main_window.activateWindow()
                 except Exception:
                     pass
+            
+            self.hide()
+            self.deleteLater()
                     
         except Exception as e:
             print(f"Erreur lors de la connexion: {e}")
@@ -604,6 +585,8 @@ class LoginWindow(QMainWindow):
 
 class ResetPasswordDialog(QDialog):
     """Dialogue de récupération de mot de passe"""
+
+    COLORS = get_app_theme()
     
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -633,58 +616,58 @@ class ResetPasswordDialog(QDialog):
         self.move(x, y)
     
     def setup_ui(self):
-        self.setStyleSheet("""
-            QDialog {
-                background: white;
+        self.setStyleSheet(f"""
+            QDialog {{
+                background: {self.COLORS['white']};
                 border-radius: 16px;
                 font-family: 'Segoe UI', Inter, sans-serif;
-            }
-            QLabel#title {
+            }}
+            QLabel#title {{
                 font-size: 24px;
                 font-weight: 700;
-                color: #111827;
-            }
-            QLabel#info {
-                color: #6B7280;
+                color: {self.COLORS['text']};
+            }}
+            QLabel#info {{
+                color: {self.COLORS['text_secondary']};
                 font-size: 14px;
-            }
-            QLabel#label {
+            }}
+            QLabel#label {{
                 font-weight: 600;
                 color: #374151;
                 font-size: 14px;
-            }
-            QLineEdit {
-                border: 2px solid #E5E7EB;
+            }}
+            QLineEdit {{
+                border: 2px solid {self.COLORS['border']};
                 border-radius: 12px;
                 padding: 12px 16px;
                 font-size: 14px;
                 min-height: 48px;
-                background: white;
-                color: #111827;
+                background: {self.COLORS['white']};
+                color: {self.COLORS['text']};
                 font-family: 'Segoe UI', Inter, sans-serif;
-            }
-            QLineEdit:focus {
-                border-color: #3B82F6;
-            }
-            QLineEdit[error="true"] {
-                border-color: #F59E0B;
-                background: #FFF7ED;
-            }
-            QPushButton#cancelBtn {
-                background: #F5F7FA;
+            }}
+            QLineEdit:focus {{
+                border-color: {self.COLORS['primary']};
+            }}
+            QLineEdit[error="true"] {{
+                border-color: {self.COLORS['warning']};
+                background: {self.COLORS['warning_soft']};
+            }}
+            QPushButton#cancelBtn {{
+                background: {self.COLORS['bg']};
                 color: #374151;
-                border: 2px solid #E5E7EB;
+                border: 2px solid {self.COLORS['border']};
                 border-radius: 12px;
                 padding: 12px;
                 font-weight: 600;
                 min-height: 48px;
                 font-family: 'Segoe UI', Inter, sans-serif;
-            }
-            QPushButton#cancelBtn:hover {
-                background: #E5E7EB;
-            }
-            QPushButton#sendBtn {
-                background: #2563EB;
+            }}
+            QPushButton#cancelBtn:hover {{
+                background: {self.COLORS['surface_hover']};
+            }}
+            QPushButton#sendBtn {{
+                background: {self.COLORS['primary']};
                 color: white;
                 border: none;
                 border-radius: 12px;
@@ -692,33 +675,33 @@ class ResetPasswordDialog(QDialog):
                 font-weight: 600;
                 min-height: 48px;
                 font-family: 'Segoe UI', Inter, sans-serif;
-            }
-            QPushButton#sendBtn:hover {
-                background: #3B82F6;
-            }
-            QPushButton#sendBtn:disabled {
+            }}
+            QPushButton#sendBtn:hover {{
+                background: {self.COLORS['primary_light']};
+            }}
+            QPushButton#sendBtn:disabled {{
                 background: #94A3B8;
-            }
-            QLabel#error {
-                color: #F59E0B;
+            }}
+            QLabel#error {{
+                color: {self.COLORS['warning']};
                 font-size: 14px;
-                background: #FFF7ED;
+                background: {self.COLORS['warning_soft']};
                 padding: 8px 12px;
                 border-radius: 8px;
-                border: 1px solid #F59E0B;
-            }
-            QFrame#codeFrame {
-                background: #F5F7FA;
+                border: 1px solid {self.COLORS['warning']};
+            }}
+            QFrame#codeFrame {{
+                background: {self.COLORS['bg']};
                 border-radius: 12px;
                 padding: 16px;
-            }
-            QLabel#codeLabel {
+            }}
+            QLabel#codeLabel {{
                 font-size: 24px;
                 font-weight: 700;
-                color: #2563EB;
+                color: {self.COLORS['primary']};
                 background: transparent;
                 letter-spacing: 4px;
-            }
+            }}
         """)
         
         layout = QVBoxLayout(self)

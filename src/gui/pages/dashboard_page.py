@@ -7,9 +7,9 @@ import os
 from datetime import datetime, timedelta
 
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QGridLayout, QHBoxLayout,
+    QWidget, QVBoxLayout, QHBoxLayout,
     QLabel, QFrame, QTableWidget, QTableWidgetItem,
-    QHeaderView, QScrollArea
+    QHeaderView, QScrollArea, QAbstractItemView
 )
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
@@ -17,11 +17,17 @@ from PySide6.QtGui import QColor
 # Ajout du chemin du projet
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../..'))
 
+from src.gui.style import get_app_theme, get_demande_status_map
+
+db = None
+
 try:
-    from src.database.connexion import db
+    from src.database.connexion import db as db_connection
+    db = db_connection
     DB_AVAILABLE = True
 except ImportError:
     DB_AVAILABLE = False
+    db = None
     print("[WARN] Base de donnees non disponible, utilisation de donnees d'exemple")
 
 # Icônes professionnelles
@@ -35,20 +41,12 @@ except ImportError:
 class DashboardPage(QWidget):
     """Page Tableau de bord - Couleurs uniformisées"""
     
-    # Couleurs harmonisées avec main_window
-    COLORS = {
-        'primary': '#4F46E5',      # Bleu principal
-        'primary_dark': '#4338CA', # Bleu foncé
-        'primary_light': '#EEF2FF', # Bleu clair
-        'secondary': '#7C3AED',    # Violet
-        'warning': '#F59E0B',      # Orange
-        'success': '#10B981',      # Vert
-        'text': '#0F172A',         # Texte principal
-        'text_secondary': '#64748B', # Texte secondaire
-        'border': '#E8ECF1',       # Bordure
-        'bg': '#F8FAFC',           # Fond
-        'white': '#FFFFFF',        # Blanc
-    }
+    # Couleurs harmonisées avec le thème global de l'application
+    COLORS = get_app_theme()
+    COLORS.update({
+        'white': '#FFFFFF',
+        'bg': '#F5F7FA',
+    })
     
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -60,8 +58,15 @@ class DashboardPage(QWidget):
     
     def setup_ui(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(16, 16, 16, 16)
-        layout.setSpacing(20)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+
+        header = QFrame()
+        header.setStyleSheet(f"""
+            QFrame {{ background: {self.COLORS['white']}; border-bottom: 1px solid {self.COLORS['border']}; }}
+            QLabel#sectionTitle {{ color: {self.COLORS['text']}; font-size: 24px; font-weight: 700; background: transparent; }}
+            QLabel#sectionSubtitle {{ color: {self.COLORS['text_secondary']}; font-size: 14px; background: transparent; }}
+        """)
         
         # Scroll area
         scroll = QScrollArea()
@@ -88,12 +93,11 @@ class DashboardPage(QWidget):
         
         scroll_content = QWidget()
         scroll_content.setStyleSheet(f"""
-            background: {self.COLORS['bg']};
-            border-radius: 16px;
+            background: transparent;
         """)
         scroll_layout = QVBoxLayout(scroll_content)
-        scroll_layout.setContentsMargins(20, 20, 20, 20)
-        scroll_layout.setSpacing(24)
+        scroll_layout.setContentsMargins(32, 20, 32, 32)
+        scroll_layout.setSpacing(16)
         
         # === STATISTIQUES - TOUTES SUR UNE LIGNE ===
         stats_layout = QHBoxLayout()
@@ -138,10 +142,10 @@ class DashboardPage(QWidget):
                 border-radius: 10px;
             """)
             icon_container_layout = QVBoxLayout(icon_container)
-            icon_container_layout.setAlignment(Qt.AlignCenter)
+            icon_container_layout.setAlignment(Qt.AlignCenter) # type: ignore
             
             if HAS_QT_AWESOME:
-                icon = qta.icon(icon_code, color=color)
+                icon = qta.icon(icon_code, color=color) # type: ignore
                 icon_label = QLabel()
                 icon_label.setPixmap(icon.pixmap(18, 18))
             else:
@@ -198,7 +202,7 @@ class DashboardPage(QWidget):
         title_layout.setSpacing(10)
         
         if HAS_QT_AWESOME:
-            title_icon = qta.icon('fa5s.list', color=self.COLORS['primary'])
+            title_icon = qta.icon('fa5s.list', color=self.COLORS['primary']) # type: ignore
             title_icon_label = QLabel()
             title_icon_label.setPixmap(title_icon.pixmap(20, 20))
         else:
@@ -267,7 +271,8 @@ class DashboardPage(QWidget):
         self.dashboard_table.setShowGrid(False)
         self.dashboard_table.setAlternatingRowColors(False)
         self.dashboard_table.setMinimumHeight(280)
-        self.dashboard_table.setSelectionBehavior(QTableWidget.SelectRows)
+        self.dashboard_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.dashboard_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         
         scroll_layout.addWidget(self.dashboard_table)
         scroll_layout.addStretch()
@@ -279,25 +284,28 @@ class DashboardPage(QWidget):
         """Charge les données depuis la base ou utilise des données d'exemple"""
         try:
             if DB_AVAILABLE:
-                result = db.execute_one("SELECT COUNT(*) FROM visiteurs")
+                result = db.execute_one("SELECT COUNT(*) FROM visiteurs") # type: ignore
                 clients = result['count'] if result else 0
                 
-                result = db.execute_one("SELECT COUNT(*) FROM demandes")
+                result = db.execute_one("SELECT COUNT(*) FROM demandes") # type: ignore
                 demandes = result['count'] if result else 0
                 
-                result = db.execute_one("SELECT COUNT(*) FROM demandes WHERE statut = 'en_attente'")
+                result = db.execute_one("SELECT COUNT(*) FROM demandes WHERE statut = 'en_attente'") # type: ignore
                 attente = result['count'] if result else 0
                 
-                result = db.execute_one("SELECT COUNT(*) FROM demandes WHERE statut IN ('traite', 'cloture')")
+                result = db.execute_one("SELECT COUNT(*) FROM demandes WHERE statut IN ('traite', 'cloture')") # type: ignore
                 traites = result['count'] if result else 0
                 
-                demandes_list = db.execute_query("""
+                assert db is not None
+                demandes_list = db.execute_query(
+                    """
                     SELECT v.nom, v.prenom, d.type_demande, d.statut, d.date_creation
                     FROM demandes d
                     JOIN visiteurs v ON d.visiteur_id = v.id
                     ORDER BY d.date_creation DESC
                     LIMIT 10
-                """)
+                    """
+                )
             else:
                 clients = 156
                 demandes = 89
@@ -324,41 +332,32 @@ class DashboardPage(QWidget):
             self.dashboard_table.setRowCount(len(demandes_list) if demandes_list else 0)
             
             if demandes_list:
-                status_colors = {
-                    'en_attente': self.COLORS['warning'],
-                    'en_cours': self.COLORS['primary'],
-                    'traite': self.COLORS['success'],
-                    'cloture': self.COLORS['text_secondary']
-                }
-                status_labels = {
-                    'en_attente': 'En attente',
-                    'en_cours': 'En cours',
-                    'traite': 'Traité',
-                    'cloture': 'Clôturé'
-                }
+                status_map = get_demande_status_map(self.COLORS)
                 
                 for row, d in enumerate(demandes_list):
                     # Client - centré
                     client_name = f"{d.get('prenom', '')} {d.get('nom', '')}".strip() or "Inconnu"
                     client_item = QTableWidgetItem(client_name)
                     client_item.setForeground(QColor(self.COLORS['text']))
-                    client_item.setTextAlignment(Qt.AlignCenter)
+                    client_item.setTextAlignment(Qt.AlignCenter) # type: ignore
                     self.dashboard_table.setItem(row, 0, client_item)
                     
                     # Type - centré
                     type_value = d.get('type_demande', 'Non spécifié')
                     type_item = QTableWidgetItem(type_value)
                     type_item.setForeground(QColor(self.COLORS['text']))
-                    type_item.setTextAlignment(Qt.AlignCenter)
+                    type_item.setTextAlignment(Qt.AlignCenter) # type: ignore
                     self.dashboard_table.setItem(row, 1, type_item)
                     
                     # Statut - centré
                     statut = d.get('statut', 'inconnu')
-                    color = status_colors.get(statut, self.COLORS['text_secondary'])
-                    label = status_labels.get(statut, statut)
-                    statut_item = QTableWidgetItem(label)
-                    statut_item.setForeground(QColor(color))
-                    statut_item.setTextAlignment(Qt.AlignCenter)
+                    status_meta = status_map.get(statut, {
+                        'color': self.COLORS['text_secondary'],
+                        'label': statut,
+                    })
+                    statut_item = QTableWidgetItem(status_meta['label']) # pyright: ignore[reportArgumentType, reportCallIssue]
+                    statut_item.setForeground(QColor(status_meta['color']))
+                    statut_item.setTextAlignment(Qt.AlignCenter) # pyright: ignore[reportAttributeAccessIssue]
                     self.dashboard_table.setItem(row, 2, statut_item)
                     
                     # Date - centré
@@ -369,7 +368,7 @@ class DashboardPage(QWidget):
                         date_str = ""
                     date_item = QTableWidgetItem(date_str)
                     date_item.setForeground(QColor(self.COLORS['text_secondary']))
-                    date_item.setTextAlignment(Qt.AlignCenter)
+                    date_item.setTextAlignment(Qt.AlignCenter) # pyright: ignore[reportAttributeAccessIssue]
                     self.dashboard_table.setItem(row, 3, date_item)
                 
                 for row in range(len(demandes_list)):
@@ -386,44 +385,42 @@ class DashboardPage(QWidget):
             label.setText(str(values[i]))
         
         demos = [
-            ("Jean Martin", "Certificat", "Traité", "24/07/2026"),
-            ("Sophie Bernard", "Attestation", "En attente", "23/07/2026"),
-            ("Pierre Durand", "Autorisation", "En cours", "22/07/2026"),
-            ("Marie Dubois", "Certificat", "Traité", "21/07/2026"),
-            ("Lucas Moreau", "Attestation", "Traité", "20/07/2026"),
-            ("Emma Laurent", "Autorisation", "En attente", "19/07/2026"),
-            ("Hugo Simon", "Certificat", "En cours", "18/07/2026"),
-            ("Chloé Michel", "Attestation", "Traité", "17/07/2026"),
+            ("Jean Martin", "Certificat", "traite", "24/07/2026"),
+            ("Sophie Bernard", "Attestation", "en_attente", "23/07/2026"),
+            ("Pierre Durand", "Autorisation", "en_cours", "22/07/2026"),
+            ("Marie Dubois", "Certificat", "traite", "21/07/2026"),
+            ("Lucas Moreau", "Attestation", "traite", "20/07/2026"),
+            ("Emma Laurent", "Autorisation", "en_attente", "19/07/2026"),
+            ("Hugo Simon", "Certificat", "en_cours", "18/07/2026"),
+            ("Chloé Michel", "Attestation", "traite", "17/07/2026"),
         ]
         
-        status_colors = {
-            'En attente': self.COLORS['warning'],
-            'En cours': self.COLORS['primary'],
-            'Traité': self.COLORS['success'],
-            'Clôturé': self.COLORS['text_secondary']
-        }
+        status_map = get_demande_status_map(self.COLORS)
         
         self.dashboard_table.setRowCount(len(demos))
         for row, (client, type_, statut, date_) in enumerate(demos):
             client_item = QTableWidgetItem(client)
             client_item.setForeground(QColor(self.COLORS['text']))
-            client_item.setTextAlignment(Qt.AlignCenter)
+            client_item.setTextAlignment(Qt.AlignCenter) # type: ignore
             self.dashboard_table.setItem(row, 0, client_item)
             
             type_item = QTableWidgetItem(type_)
             type_item.setForeground(QColor(self.COLORS['text']))
-            type_item.setTextAlignment(Qt.AlignCenter)
+            type_item.setTextAlignment(Qt.AlignCenter) # pyright: ignore[reportAttributeAccessIssue]
             self.dashboard_table.setItem(row, 1, type_item)
             
-            color = status_colors.get(statut, self.COLORS['text_secondary'])
-            statut_item = QTableWidgetItem(statut)
-            statut_item.setForeground(QColor(color))
-            statut_item.setTextAlignment(Qt.AlignCenter)
+            status_meta = status_map.get(statut, {
+                'color': self.COLORS['text_secondary'],
+                'label': statut,
+            })
+            statut_item = QTableWidgetItem(status_meta['label'])
+            statut_item.setForeground(QColor(status_meta['color']))
+            statut_item.setTextAlignment(Qt.AlignCenter) # type: ignore
             self.dashboard_table.setItem(row, 2, statut_item)
             
             date_item = QTableWidgetItem(date_)
             date_item.setForeground(QColor(self.COLORS['text_secondary']))
-            date_item.setTextAlignment(Qt.AlignCenter)
+            date_item.setTextAlignment(Qt.AlignCenter) # pyright: ignore[reportAttributeAccessIssue]
             self.dashboard_table.setItem(row, 3, date_item)
             
             self.dashboard_table.setRowHeight(row, 44)

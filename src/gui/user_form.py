@@ -24,6 +24,7 @@ from src.database.connexion import db
 from src.security.auth import auth
 from src.security.hashing import hash_password
 from src.utils.message_box import MessageBox  # ✅ Import de MessageBox
+from src.gui.style import get_app_theme
 
 
 class PasswordLineEdit(QWidget):
@@ -155,23 +156,11 @@ class UserForm(QWidget):
     user_saved = Signal()
     
     # Couleurs harmonisées avec le design SIGB-CI
-    COLORS = {
-        'primary': '#2563EB',
-        'primary_light': '#3B82F6',
-        'primary_dark': '#1D4ED8',
-        'success': '#22C55E',
-        'warning': '#F59E0B',
-        'danger': '#EF4444',
-        'text': '#111827',
-        'text_secondary': '#6B7280',
-        'text_light': '#9CA3AF',
-        'border': '#E5E7EB',
-        'bg': '#F5F7FA',
-        'white': '#FFFFFF',
+    COLORS = get_app_theme()
+    COLORS.update({
         'card_bg': '#FFFFFF',
         'input_bg': '#FFFFFF',
-        'shadow': 'rgba(15, 23, 42, 0.08)',
-    }
+    })
     
     def __init__(self, parent=None, user_data=None):
         super().__init__(parent)
@@ -238,7 +227,7 @@ class UserForm(QWidget):
             }}
             QLineEdit[error="true"] {{
                 border-color: {self.COLORS['danger']};
-                background: #FEF2F2;
+                background: {self.COLORS['danger_soft']};
             }}
             
             QComboBox:hover {{
@@ -268,7 +257,7 @@ class UserForm(QWidget):
                 color: {self.COLORS['text']};
             }}
             QComboBox QAbstractItemView::item:hover {{
-                background: #F1F5F9;
+                background: {self.COLORS['surface_muted']};
             }}
             QComboBox QAbstractItemView::item:selected {{
                 background: #EEF2FF;
@@ -288,10 +277,10 @@ class UserForm(QWidget):
                 font-family: 'Segoe UI', Inter, sans-serif;
             }}
             QPushButton#saveBtn:hover {{
-                background-color: #16A34A;
+                background-color: {self.COLORS['success_hover']};
             }}
             QPushButton#saveBtn:pressed {{
-                background-color: #15803D;
+                background-color: {self.COLORS['success_dark']};
             }}
             
             QPushButton#cancelBtn {{
@@ -306,7 +295,7 @@ class UserForm(QWidget):
                 font-family: 'Segoe UI', Inter, sans-serif;
             }}
             QPushButton#cancelBtn:hover {{
-                background: #E5E7EB;
+                background: {self.COLORS['surface_hover']};
                 color: {self.COLORS['text']};
             }}
             
@@ -322,10 +311,10 @@ class UserForm(QWidget):
                 font-family: 'Segoe UI', Inter, sans-serif;
             }}
             QPushButton#generateBtn:hover {{
-                background: #D97706;
+                background: {self.COLORS['warning_hover']};
             }}
             QPushButton#generateBtn:pressed {{
-                background: #B45309;
+                background: {self.COLORS['warning_dark']};
             }}
             
             /* Bouton retour */
@@ -340,7 +329,7 @@ class UserForm(QWidget):
             }}
             QPushButton#backBtn:hover {{
                 color: {self.COLORS['primary']};
-                background: #F1F5F9;
+                background: {self.COLORS['surface_muted']};
                 border-radius: 8px;
             }}
             
@@ -379,7 +368,7 @@ class UserForm(QWidget):
                 background: transparent;
             }}
             QScrollBar:vertical {{
-                background: #F1F5F9;
+                background: {self.COLORS['surface_muted']};
                 width: 8px;
                 border-radius: 4px;
             }}
